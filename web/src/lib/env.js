@@ -16,6 +16,10 @@ export function brandOf(E = {}) {
   return String(E.VITE_BRAND || '').trim() || 'Perqon';
 }
 
+export function filmsOf(E = {}) {
+  return String(E.VITE_FILMS || '').trim() !== 'off';
+}
+
 export function rebrand(html, brand) {
   return html.replace(/\bPerqon\b/g, () => brand);
 }

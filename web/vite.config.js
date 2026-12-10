@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import { resolve } from 'node:path';
 import { shellStart, shellEnd } from './src/lib/shell-html.js';
-import { brandOf, networkOf, rebrand } from './src/lib/env.js';
+import { brandOf, filmsOf, networkOf, rebrand } from './src/lib/env.js';
 
 const root = import.meta.dirname;
 
@@ -10,15 +10,15 @@ const PAGES = ['index', 'earn', 'options', 'perpetual', 'pool', 'portfolio', 'de
 
 /** Injects the app shell markup where a page has <!-- shell-start:page --> / <!-- shell-end:page -->.
  *  `network` ('mainnet' | 'devnet') decides the devnet label and which menu entries exist. */
-function vitaShell(network, brand) {
+function vitaShell(network, brand, films) {
   return {
     name: 'vita-shell',
     transformIndexHtml: {
       order: 'pre',
       handler(html) {
         const page = html
-          .replace(/<!--\s*shell-start:([\w-]+)\s*-->/, (_, p) => shellStart(p, { network }))
-          .replace(/<!--\s*shell-end:([\w-]+)\s*-->/, (_, p) => shellEnd(p, { network }));
+          .replace(/<!--\s*shell-start:([\w-]+)\s*-->/, (_, p) => shellStart(p, { network, films }))
+          .replace(/<!--\s*shell-end:([\w-]+)\s*-->/, (_, p) => shellEnd(p, { network, films }));
         return rebrand(page, brand);
       },
     },
@@ -47,7 +47,7 @@ function cleanUrls() {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, root, 'VITE_');
   return {
-    plugins: [vitaShell(networkOf(env), brandOf(env)), cleanUrls()],
+    plugins: [vitaShell(networkOf(env), brandOf(env), filmsOf(env)), cleanUrls()],
     build: {
       target: 'es2022',
       rolldownOptions: {

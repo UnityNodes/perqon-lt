@@ -78,7 +78,10 @@ const menu = (page, m) => {
 };
 
 /** `network` is 'mainnet' (default) or 'devnet'; vite.config.js passes the build's VITE_NETWORK. */
-export function shellStart(page, { network = 'mainnet' } = {}) {
+const FILMS = ['pitch', 'tech'];
+const withFilms = (items, films) => (films ? items : items.filter(([id]) => !FILMS.includes(id)));
+
+export function shellStart(page, { network = 'mainnet', films = true } = {}) {
   const menus = MENUS;
   return `<a class="skip" href="#main">Skip to content</a>
 <div class="shell" data-page="${page}">
@@ -89,7 +92,7 @@ export function shellStart(page, { network = 'mainnet' } = {}) {
       <a class="nav-a" href="/options"${page === 'options' ? ' aria-current="page"' : ''}>Options</a>
       ${menus.map((m) => menu(page, m)).join('\n      ')}
       ${LINKS.map(([id, l]) => `<a class="nav-a" href="/${id}"${page === id ? ' aria-current="page"' : ''}>${l}</a>`).join('\n      ')}
-      ${menu(page, moreOf(network))}
+      ${menu(page, { ...moreOf(network), items: withFilms(moreOf(network).items, films) })}
     </nav>
     <span class="top-sp"></span>${netTag(network)}${faucetButton(network)}
     <div class="top-wallet">
@@ -111,9 +114,9 @@ export function shellStart(page, { network = 'mainnet' } = {}) {
     <div id="banner" class="banner" role="status" hidden></div>`;
 }
 
-export function shellEnd(page, { network = 'mainnet' } = {}) {
+export function shellEnd(page, { network = 'mainnet', films = true } = {}) {
   const tabs = TABBAR;
-  const nav = NAV.map((g) => ({ ...g, items: [...g.items] }));
+  const nav = NAV.map((g) => ({ ...g, items: [...withFilms(g.items, films)] }));
   if (network === 'devnet') nav.find((g) => g.group === 'Desk')?.items.push([FAUCET_URL, 'Faucet']);
   const more = !tabs.some(([id]) => id === page);
   return `

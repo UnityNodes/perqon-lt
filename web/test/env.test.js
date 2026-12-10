@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as env from '../src/lib/env.js';
-import { resolveEnv, networkOf, brandOf, rebrand } from '../src/lib/env.js';
+import { resolveEnv, networkOf, brandOf, filmsOf, rebrand } from '../src/lib/env.js';
 import * as tx from '../src/lib/tx.js';
 import { shellStart, shellEnd } from '../src/lib/shell-html.js';
 
@@ -129,4 +129,13 @@ test('shell: devnet builds have a Get test tokens button in the top bar (hidden 
   assert.ok(dev.indexOf('id="faucetBtn"') < dev.indexOf('id="walletBtn"'), 'it sits before the wallet button');
   assert.equal(shellStart('portfolio').includes('faucetBtn'), false);
   assert.equal(shellStart('portfolio', { network: 'mainnet' }).includes('faucetBtn'), false);
+});
+
+test('the films can be left out of every menu, and are in by default', () => {
+  assert.equal(filmsOf({}), true);
+  assert.equal(filmsOf({ VITE_FILMS: ' off ' }), false);
+  const menus = (opts) => shellStart('earn', opts) + shellEnd('earn', opts);
+  assert.match(menus({}), /href="\/pitch"/);
+  assert.doesNotMatch(menus({ films: false }), /href="\/(pitch|tech)"/);
+  assert.match(menus({ films: false }), /href="\/docs"/);
 });
