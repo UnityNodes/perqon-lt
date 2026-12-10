@@ -25,6 +25,8 @@ const card = (c) => `<article class="panel cg-card">
     <div class="cg-ref"><dt>Desk (Jupiter)</dt><dd><b class="num">${c.desk}</b></dd></div>
     ${side('CoinGecko', c.aggregate, 'No price yet.')}
     ${side('Exchanges, median', c.exchanges, c.noExchanges)}
+    <div class="cg-ref"><dt>Volatility, 30 days</dt><dd>${c.vol ? `<b class="num">${c.vol.cg}</b> <span class="meta num">gap ${c.vol.gap}</span>` : '<span class="meta">Not compared.</span>'}</dd>
+    ${c.vol ? `<dd class="meta cg-when">desk prices with ${c.vol.desk}</dd>` : ''}</div>
   </dl>
   ${c.reason ? `<p class="cg-reason">${esc(c.reason)}</p>` : ''}
 </article>`;
@@ -34,7 +36,8 @@ const rules = (s) => [
   `The desk price is within ${(s.limits.maxDivergenceBps / 100).toFixed(2)}% of the CoinGecko price.`,
   `The CoinGecko price is mostly decided by the same Solana pools Jupiter routes through, so the desk price is also compared with the median of centralized exchange tickers, within the same limit.`,
   `Exchange tickers count only if they traded in the last ${Math.round(s.limits.maxCexAgeS / 60)} minutes, with at least $${s.limits.minCexVolumeUsd.toLocaleString('en-US')} of daily volume. A market with none is judged on the CoinGecko price alone.`,
-  `If either source has not been read, the open is refused. Closing, settling and funding are not checked.`,
+  `The 30-day volatility the desk prices with is within ${s.limits.maxVolGapPct}% of the one measured from CoinGecko hourly prices.`,
+  `If a source has not been read, the open is refused. Closing, settling and funding are not checked.`,
 ];
 
 function render() {
@@ -54,6 +57,7 @@ function render() {
     ['Coin ids, matched by mint address', s.endpoints.coin],
     ['CoinGecko price and its update time', s.endpoints.price],
     ['Exchange tickers', s.endpoints.tickers],
+    ['Hourly prices for volatility', s.endpoints.history],
   ].map(([k, v]) => `<div><dt>${k}</dt><dd><code class="mono">${esc(v)}</code></dd></div>`).join('');
 }
 

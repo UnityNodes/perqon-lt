@@ -9,7 +9,7 @@ const since = (at, nowS) => {
 export function marketCards(snap, nowS) {
   const off = snap.mode === 'off';
   return snap.markets.map((m) => {
-    const { aggregate, cex, ok, reason } = m.verdict;
+    const { aggregate, cex, vol, ok, reason } = m.verdict;
     return {
       symbol: m.symbol,
       coinId: m.coinId,
@@ -18,6 +18,7 @@ export function marketCards(snap, nowS) {
       desk: money(m.deskUsd),
       aggregate: aggregate ? { price: money(aggregate.usd), gap: percent(aggregate.bps), read: since(m.priceFetchedAt, nowS) } : null,
       exchanges: cex ? { price: money(cex.usd), gap: percent(cex.bps), venues: cex.venues.join(', '), read: since(m.tickersFetchedAt, nowS) } : null,
+      vol: vol ? { desk: `${(vol.desk * 100).toFixed(1)}%`, cg: `${(vol.cg * 100).toFixed(1)}%`, gap: `${vol.gapPct.toFixed(1)}%` } : null,
       noExchanges: cex ? null : m.tickersFetchedAt ? 'No exchange ticker is fresh and liquid enough.' : 'Exchange tickers are not read yet.',
     };
   });

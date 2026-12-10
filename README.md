@@ -110,8 +110,8 @@ xStocks are Token-2022 tokens with live issuer controls (layout checked on the m
 | Real open | [`Cm1FH1sM...HNVJQ`](https://explorer.solana.com/tx/Cm1FH1sMUWKRNHcjpzrkTPheGsNEMwEYZtdJJNNz1eWZmtNV1hmJJCtiGveSqBJ8Hrt1gVUWxKJCFeo6USHNVJQ?cluster=devnet) |
 | Real settle, 92 s later | [`3b7CmNs7...GuGyy7`](https://explorer.solana.com/tx/3b7CmNs7VSZyrNvdxZLg3MTRNF9r5psoKELP7aJdPr22BqBCVqHR1GCNjW19K7h7pZpJgfjeCbqPZ3JG32SuGyy7?cluster=devnet): funding charged 0.000001 USDC, position closed, margin returned |
 | Program tests | 34, native Rust, [LiteSVM](https://github.com/LiteSVM/litesvm) against mainnet Token-2022 fixtures. They also pass against the bytes of the binary on chain |
-| Server tests | 161 (`cd server && npm test`) |
-| Web tests | 109 (`cd web && npm test`) |
+| Server tests | 168 (`cd server && npm test`) |
+| Web tests | 110 (`cd web && npm test`) |
 
 Every perpetual position is also listed on the [technical page](https://perqon.unitynodes.com/tech), read live from the desk.
 
@@ -133,6 +133,7 @@ For each of the nine xStocks, the desk:
 1. **Finds the coin by mint address.** `/coins/list?include_platform=true` maps the Solana mint the desk prices to a CoinGecko coin id, so no ticker name is trusted.
 2. **Reads the price and its update time.** `/simple/price?include_last_updated_at=true`.
 3. **Reads exchange tickers.** `/coins/{id}/tickers`. The aggregated price is mostly decided by the same Solana pools Jupiter routes through, so on its own it is not an independent check. The desk also takes the median of centralized exchange tickers that are fresh, liquid and tight.
+4. **Checks the volatility it prices with.** `/coins/{id}/market_chart?days=30`. Premiums come from the 30-day realized volatility of the Phoenix perp on the underlying stock. The desk measures the same figure from CoinGecko's hourly prices of the token itself, and refuses to open when the two differ by more than 25%. On 10 December 2026 they were within 4% of each other on all five options markets.
 
 A new position is refused, with the reason shown to the user, when:
 
@@ -143,6 +144,8 @@ A new position is refused, with the reason shown to the user, when:
 | Diverged | The desk price is more than 1.50% from the CoinGecko price |
 | Exchanges not read | Tickers were never read, or the last read is older than 900 s |
 | Exchanges diverged | The desk price is more than 1.50% from the exchange median |
+| Volatility not read | The 30-day price history was never read, or the last read is older than 2 h |
+| Volatility diverged | The desk's 30-day volatility is more than 25% away from CoinGecko's |
 
 Closing, settling and funding are never blocked. A market with no usable exchange ticker is judged on the aggregated price alone, and the page says so.
 
@@ -164,6 +167,7 @@ COINGECKO_DEMO_API_KEY=
 COINGECKO_GUARD=
 CG_MAX_DIVERGENCE_BPS=150
 CG_MAX_AGE_S=300
+CG_MAX_VOL_GAP_PCT=25
 ```
 
 With `COINGECKO_GUARD` empty the check is required with a Pro key and off otherwise, because continuous polling does not fit the public or demo limits. `npm run guard` works with any key and without one, only slower.

@@ -1,10 +1,12 @@
 import Coingecko from '@coingecko/coingecko-typescript';
 import {
-  MARKETS, QuoteError, COINGECKO_PRO_API_KEY, COINGECKO_DEMO_API_KEY, COINGECKO_GUARD, CG_MAX_DIVERGENCE_BPS, CG_MAX_AGE_S, type MarketDef,
+  MARKETS, QuoteError, COINGECKO_PRO_API_KEY, COINGECKO_DEMO_API_KEY, COINGECKO_GUARD, CG_MAX_DIVERGENCE_BPS, CG_MAX_AGE_S, CG_MAX_VOL_GAP_PCT, type MarketDef,
 } from './config.ts';
 import { evaluateGuard, GUARD_LIMITS, type CexTicker, type GuardLimits, type Verdict } from './guard.ts';
 import { jupPrice } from './prices.ts';
 import { makeLimiter } from './jupiter.ts';
+import { ivFor, realizedVol } from './vol.ts';
+import type { Bar } from './phoenix.ts';
 
 export type CgPlan = 'pro' | 'demo' | 'keyless';
 export type CgMode = 'required' | 'off';
@@ -14,7 +16,10 @@ export type CgSource = {
   coinIds(mints: string[]): Promise<Record<string, string>>;
   prices(ids: string[]): Promise<Record<string, CgPrice>>;
   tickers(id: string): Promise<CexTicker[]>;
+  history(id: string): Promise<CgClose[]>;
 };
+
+export type CgClose = { time: number; close: number };
 
 const PUBLIC_BASE = 'https://api.coingecko.com/api/v3';
 const ATTRIBUTION = 'Data by Coingecko API';
@@ -22,6 +27,7 @@ const ENDPOINTS = {
   coin: '/coins/list?include_platform=true',
   price: '/simple/price?include_last_updated_at=true',
   tickers: '/coins/{id}/tickers',
+  history: '/coins/{id}/market_chart?vs_currency=usd&days=30',
 };
 const POLL_S: Record<CgPlan, { prices: number; tickers: number; perMinute: number }> = {
   pro: { prices: 30, tickers: 120, perMinute: 200 },
@@ -30,6 +36,7 @@ const POLL_S: Record<CgPlan, { prices: number; tickers: number; perMinute: numbe
 };
 
 const ID_RETRY_S = 3600;
+const HISTORY_S = 1800;
 const nowS = () => Math.floor(Date.now() / 1000);
 
 export const keyPlan = (pro: string, demo: string): CgPlan => (pro ? 'pro' : demo ? 'demo' : 'keyless');
@@ -46,6 +53,13 @@ export function parsePrices(raw: any): Record<string, CgPrice> {
     if (Number.isFinite(v?.usd) && v.usd > 0 && Number.isFinite(v?.last_updated_at)) out[id] = { usd: v.usd, updatedAt: v.last_updated_at };
   }
   return out;
+}
+
+export function parseHistory(raw: any): CgClose[] {
+  return (raw?.prices ?? []).flatMap((p: any): CgClose[] => {
+    const time = Math.floor(Number(p?.[0]) / 1000), close = Number(p?.[1]);
+    return time > 0 && close > 0 ? [{ time, close }] : [];
+  });
 }
 
 export function parseCoinIds(raw: any, mints: string[]): Record<string, string> {
@@ -92,25 +106,30 @@ export function sdkSource(plan: CgPlan, proKey: string, demoKey: string): CgSour
       await acquire();
       return parseTickers(await client.coins.tickers.get(id, { order: 'volume_desc' }));
     },
+    async history(id) {
+      await acquire();
+      return parseHistory(await client.coins.marketChart.get(id, { vs_currency: 'usd', days: '30' }));
+    },
   };
 }
 
-type MarketState = { coinId: string | null; price: CgPrice | null; priceFetchedAt: number; tickers: CexTicker[]; tickersFetchedAt: number };
+type MarketState = { coinId: string | null; price: CgPrice | null; priceFetchedAt: number; tickers: CexTicker[]; tickersFetchedAt: number; vol: number | null; volFetchedAt: number };
 
 export type GuardOptions = {
   source: CgSource;
   markets: MarketDef[];
   deskUsd: (m: MarketDef) => number;
+  deskVol?: (m: MarketDef) => number | null;
   mode: CgMode;
   plan: CgPlan;
   limits?: GuardLimits;
   now?: () => number;
 };
 
-export function createGuard({ source, markets, deskUsd, mode, plan, limits = GUARD_LIMITS, now = nowS }: GuardOptions) {
+export function createGuard({ source, markets, deskUsd, deskVol, mode, plan, limits = GUARD_LIMITS, now = nowS }: GuardOptions) {
   const state = new Map<string, MarketState>(
-    markets.map((m) => [m.mint, { coinId: null, price: null, priceFetchedAt: 0, tickers: [], tickersFetchedAt: 0 }]));
-  const errors = { ids: '', prices: '', tickers: '' };
+    markets.map((m) => [m.mint, { coinId: null, price: null, priceFetchedAt: 0, tickers: [], tickersFetchedAt: 0, vol: null, volFetchedAt: 0 }]));
+  const errors = { ids: '', prices: '', tickers: '', history: '' };
   let idsAskedAt = -Infinity;
   const lastError = () => Object.values(errors).filter(Boolean).join('; ');
 
@@ -167,9 +186,31 @@ export function createGuard({ source, markets, deskUsd, mode, plan, limits = GUA
     return tickerRun;
   }
 
+  async function readHistory(olderThanS: number) {
+    let failed = '';
+    for (const s of state.values()) {
+      if (!s.coinId || (s.volFetchedAt && now() - s.volFetchedAt < olderThanS)) continue;
+      try {
+        const estimate = realizedVol((await source.history(s.coinId)) as Bar[]);
+        if (!estimate) throw new Error(`price history of ${s.coinId} is too short`);
+        s.vol = estimate.rv;
+        s.volFetchedAt = now();
+      } catch (e: any) {
+        failed = e.message;
+      }
+    }
+    errors.history = failed;
+  }
+
+  let historyRun: Promise<void> | null = null;
+  function refreshHistory(olderThanS = 0) {
+    historyRun ??= readHistory(olderThanS).finally(() => { historyRun = null; });
+    return historyRun;
+  }
+
   function verdict(m: MarketDef, t = now()): Verdict {
     const s = state.get(m.mint);
-    return evaluateGuard({ symbol: m.symbol, nowS: t, deskUsd: deskUsd(m), aggregate: s?.price ?? null, tickers: s?.tickers ?? [], tickersAt: s?.tickersFetchedAt ?? 0 }, limits);
+    return evaluateGuard({ symbol: m.symbol, nowS: t, deskUsd: deskUsd(m), aggregate: s?.price ?? null, tickers: s?.tickers ?? [], tickersAt: s?.tickersFetchedAt ?? 0, vol: deskVol && { desk: deskVol(m), cg: s?.vol ?? null, at: s?.volFetchedAt ?? 0 } }, limits);
   }
 
   const blockReason = (m: MarketDef, t = now()) => (mode === 'off' ? null : verdict(m, t).reason);
@@ -194,7 +235,7 @@ export function createGuard({ source, markets, deskUsd, mode, plan, limits = GUA
     };
   }
 
-  return { refreshPrices, refreshTickers, verdict, blockReason, assertOpen, snapshot, mode, plan };
+  return { refreshPrices, refreshTickers, refreshHistory, verdict, blockReason, assertOpen, snapshot, mode, plan };
 }
 
 const plan = keyPlan(COINGECKO_PRO_API_KEY, COINGECKO_DEMO_API_KEY);
@@ -203,9 +244,10 @@ export const cg = createGuard({
   source: sdkSource(plan, COINGECKO_PRO_API_KEY, COINGECKO_DEMO_API_KEY),
   markets: MARKETS,
   deskUsd: (m) => jupPrice(m.mint)?.p.usdPrice ?? NaN,
+  deskVol: (m) => ivFor(m)?.rv ?? null,
   mode: guardMode(COINGECKO_GUARD, plan),
   plan,
-  limits: { ...GUARD_LIMITS, maxDivergenceBps: CG_MAX_DIVERGENCE_BPS, maxAgeS: CG_MAX_AGE_S },
+  limits: { ...GUARD_LIMITS, maxDivergenceBps: CG_MAX_DIVERGENCE_BPS, maxAgeS: CG_MAX_AGE_S, maxVolGapPct: CG_MAX_VOL_GAP_PCT },
 });
 
 let started = false;
@@ -216,6 +258,7 @@ export async function startCoingecko() {
   const prices = async () => {
     await cg.refreshPrices();
     await cg.refreshTickers(every.tickers + every.prices);
+    await cg.refreshHistory(HISTORY_S);
   };
   setInterval(prices, every.prices * 1000).unref();
   setInterval(() => cg.refreshTickers(), every.tickers * 1000).unref();

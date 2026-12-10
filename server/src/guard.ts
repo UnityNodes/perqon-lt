@@ -4,6 +4,8 @@ export const GUARD_LIMITS = {
   maxCexAgeS: 900,
   minCexVolumeUsd: 10_000,
   maxCexSpreadPct: 2,
+  maxVolGapPct: 25,
+  maxVolAgeS: 7200,
 };
 
 export type GuardLimits = typeof GUARD_LIMITS;
@@ -21,7 +23,7 @@ export type CexTicker = {
 
 export type CexReference = { usd: number; venues: string[] };
 
-export type GuardCode = 'ok' | 'no_data' | 'stale' | 'diverged' | 'cex_unread' | 'cex_diverged';
+export type GuardCode = 'ok' | 'no_data' | 'stale' | 'diverged' | 'cex_unread' | 'cex_diverged' | 'vol_unread' | 'vol_diverged';
 
 export type Verdict = {
   ok: boolean;
@@ -29,6 +31,7 @@ export type Verdict = {
   reason: string | null;
   aggregate: { usd: number; bps: number; ageS: number } | null;
   cex: (CexReference & { bps: number }) | null;
+  vol: { desk: number; cg: number; gapPct: number } | null;
 };
 
 export type GuardInput = {
@@ -38,6 +41,7 @@ export type GuardInput = {
   aggregate: { usd: number; updatedAt: number } | null;
   tickers: CexTicker[];
   tickersAt: number;
+  vol?: { desk: number | null; cg: number | null; at: number };
 };
 
 export const isCentralized = (t: { base: string }) => t.base.length < 20;
@@ -71,7 +75,11 @@ export function evaluateGuard(i: GuardInput, limits: GuardLimits = GUARD_LIMITS)
     ? { usd: i.aggregate.usd, ageS: Math.max(0, i.nowS - i.aggregate.updatedAt), bps: positive(i.deskUsd) ? bpsBetween(i.deskUsd, i.aggregate.usd) : 0 }
     : null;
   const cex = ref ? { ...ref, bps: positive(i.deskUsd) ? bpsBetween(i.deskUsd, ref.usd) : 0 } : null;
-  const refuse = (code: GuardCode, reason: string): Verdict => ({ ok: false, code, reason: `CoinGecko check: ${reason} ${OFF}`, aggregate, cex });
+  const compared = i.vol?.desk != null && positive(i.vol.desk) ? { desk: i.vol.desk, cg: i.vol.cg, at: i.vol.at } : null;
+  const vol = compared?.cg != null && positive(compared.cg)
+    ? { desk: compared.desk, cg: compared.cg, gapPct: Math.round((Math.abs(compared.desk - compared.cg) / compared.cg) * 1000) / 10 }
+    : null;
+  const refuse = (code: GuardCode, reason: string): Verdict => ({ ok: false, code, reason: `CoinGecko check: ${reason} ${OFF}`, aggregate, cex, vol });
 
   if (!positive(i.deskUsd)) return refuse('no_data', `the desk has no price for ${i.symbol}.`);
   if (!aggregate) return refuse('no_data', `no CoinGecko price for ${i.symbol} yet.`);
@@ -85,5 +93,9 @@ export function evaluateGuard(i: GuardInput, limits: GuardLimits = GUARD_LIMITS)
   if (cex && cex.bps > limits.maxDivergenceBps) {
     return refuse('cex_diverged', `desk price ${money(i.deskUsd)} is ${percent(cex.bps)} from ${money(cex.usd)}, the median of ${cex.venues.join(', ')} (limit ${percent(limits.maxDivergenceBps)}).`);
   }
-  return { ok: true, code: 'ok', reason: null, aggregate, cex };
+  if (compared && (!vol || i.nowS - compared.at > limits.maxVolAgeS)) return refuse('vol_unread', `the 30-day price history of ${i.symbol} is not read yet or is too old.`);
+  if (vol && vol.gapPct > limits.maxVolGapPct) {
+    return refuse('vol_diverged', `desk 30-day volatility ${(vol.desk * 100).toFixed(1)}% is ${vol.gapPct}% away from ${(vol.cg * 100).toFixed(1)}% on CoinGecko (limit ${limits.maxVolGapPct}%).`);
+  }
+  return { ok: true, code: 'ok', reason: null, aggregate, cex, vol };
 }

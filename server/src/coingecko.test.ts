@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGuard, guardMode, keyPlan, parseCoinIds, parsePrices, parseTickers, type CgSource } from './coingecko.ts';
+import { createGuard, guardMode, keyPlan, parseCoinIds, parseHistory, parsePrices, parseTickers, type CgSource } from './coingecko.ts';
 import { MARKETS } from './config.ts';
 
 const NOW = 1_796_900_000;
@@ -12,12 +12,15 @@ const rawTicker = {
   last_traded_at: new Date((NOW - 60) * 1000).toISOString(), is_stale: false, is_anomaly: false,
 };
 
+const hourly = (step: number) => Array.from({ length: 721 }, (_, i) => ({ time: NOW - (720 - i) * 3600, close: 128 * (i % 2 ? 1 + step : 1) }));
+
 function fake(over: Partial<CgSource> = {}) {
   const calls: string[] = [];
   const source: CgSource = {
     coinIds: async (mints) => { calls.push(`coinIds ${mints.join(',')}`); return Object.fromEntries(mints.map((m) => [m, 'nvidia-xstock'])); },
     prices: async (ids) => { calls.push(`prices ${ids.join(',')}`); return { 'nvidia-xstock': { usd: 128.1, updatedAt: NOW - 20 } }; },
     tickers: async (id) => { calls.push(`tickers ${id}`); return parseTickers({ tickers: [rawTicker] }); },
+    history: async (id) => { calls.push(`history ${id}`); return hourly(0.01); },
     ...over,
   };
   return { source, calls };
@@ -154,4 +157,34 @@ test('the snapshot carries the attribution, the endpoints and the read times', a
   assert.equal(s.markets[0].tickersFetchedAt, NOW);
   assert.match(s.endpoints.price, /simple\/price/);
   assert.match(s.endpoints.tickers, /tickers/);
+});
+
+test('market chart rows become hourly closes in seconds', () => {
+  assert.deepEqual(parseHistory({ prices: [[NOW * 1000, 128.1], [(NOW + 3600) * 1000, 0], [NaN, 5]] }), [{ time: NOW, close: 128.1 }]);
+});
+
+test('with a desk volatility, an open waits for the CoinGecko history and then compares the two', async () => {
+  const { source, calls } = fake();
+  let desk = 0.4;
+  const g = createGuard({ source, markets: [nvda], deskUsd: () => 128.2, deskVol: () => desk, mode: 'required', plan: 'pro', now: () => NOW });
+  await g.refreshPrices();
+  await g.refreshTickers();
+  assert.equal(g.verdict(nvda).code, 'vol_unread');
+  await g.refreshHistory();
+  const read = g.verdict(nvda).vol!;
+  assert.ok(read.cg > 0.9 && read.cg < 0.96, String(read.cg));
+  assert.equal(g.verdict(nvda).code, 'vol_diverged');
+  desk = read.cg;
+  assert.equal(g.verdict(nvda).code, 'ok');
+  await g.refreshHistory(1800);
+  assert.equal(calls.filter((c) => c.startsWith('history')).length, 1);
+});
+
+test('a failed history read keeps the open refused and says why', async () => {
+  const g = createGuard({ source: fake({ history: async () => { throw new Error('429 slow down'); } }).source, markets: [nvda], deskUsd: () => 128.2, deskVol: () => 0.9, mode: 'required', plan: 'pro', now: () => NOW });
+  await g.refreshPrices();
+  await g.refreshTickers();
+  await g.refreshHistory();
+  assert.equal(g.verdict(nvda).code, 'vol_unread');
+  assert.match(g.snapshot().error!, /429/);
 });

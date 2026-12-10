@@ -93,3 +93,31 @@ test('no desk price refuses', () => {
   assert.equal(v.ok, false);
   assert.equal(v.code, 'no_data');
 });
+
+const vol = (desk: number | null, cg: number | null, at = NOW - 60) => ({ desk, cg, at });
+
+test('close volatilities pass and report the gap', () => {
+  const v = evaluateGuard(input({ vol: vol(0.99, 1.03) }));
+  assert.equal(v.code, 'ok');
+  assert.deepEqual(v.vol, { desk: 0.99, cg: 1.03, gapPct: 3.9 });
+});
+
+test('a desk volatility far from CoinGecko refuses, in either direction', () => {
+  for (const desk of [0.2, 0.5]) {
+    const v = evaluateGuard(input({ vol: vol(desk, 0.32) }));
+    assert.equal(v.ok, false);
+    assert.equal(v.code, 'vol_diverged');
+    assert.match(v.reason!, /30-day volatility.*New positions are off/);
+  }
+});
+
+test('unread or old CoinGecko price history refuses', () => {
+  assert.equal(evaluateGuard(input({ vol: vol(0.3, null, 0) })).code, 'vol_unread');
+  assert.equal(evaluateGuard(input({ vol: vol(0.3, 0.3, NOW - GUARD_LIMITS.maxVolAgeS - 1) })).code, 'vol_unread');
+});
+
+test('without a desk volatility there is nothing to compare', () => {
+  const v = evaluateGuard(input({ vol: vol(null, 0.3) }));
+  assert.equal(v.code, 'ok');
+  assert.equal(v.vol, null);
+});

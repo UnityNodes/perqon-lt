@@ -17,6 +17,12 @@ test('a market that agrees shows both references with their gaps and read ages',
   assert.equal(c.desk, '$127.58');
   assert.deepEqual(c.aggregate, { price: '$127.76', gap: '0.14%', read: '12 s ago' });
   assert.deepEqual(c.exchanges, { price: '$127.71', gap: '0.10%', venues: 'Bybit, Kraken', read: '1 min ago' });
+  assert.equal(c.vol, null);
+});
+
+test('a volatility comparison is shown as two percentages and their gap', () => {
+  const verdict = { ...market().verdict, vol: { desk: 1.03, cg: 0.991, gapPct: 3.9 } };
+  assert.deepEqual(marketCards(snapshot([market({ verdict })]), NOW)[0].vol, { desk: '103.0%', cg: '99.1%', gap: '3.9%' });
 });
 
 test('a refused market carries the reason', () => {
