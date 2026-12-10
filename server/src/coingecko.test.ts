@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGuard, guardMode, keyPlan, parseCoinIds, parseHistory, parsePrices, parseTickers, type CgSource } from './coingecko.ts';
+import { createGuard, guardMode, keyPlan, parseCoinIds, parseHistory, parsePoolLiquidity, parsePrices, parseTickers, type CgSource } from './coingecko.ts';
 import { MARKETS } from './config.ts';
 
 const NOW = 1_796_900_000;
@@ -21,6 +21,7 @@ function fake(over: Partial<CgSource> = {}) {
     prices: async (ids) => { calls.push(`prices ${ids.join(',')}`); return { 'nvidia-xstock': { usd: 128.1, updatedAt: NOW - 20 } }; },
     tickers: async (id) => { calls.push(`tickers ${id}`); return parseTickers({ tickers: [rawTicker] }); },
     history: async (id) => { calls.push(`history ${id}`); return hourly(0.01); },
+    pools: async (mint) => { calls.push(`pools ${mint}`); return 4_346_001; },
     ...over,
   };
   return { source, calls };
@@ -77,14 +78,16 @@ test('before the first read a required guard refuses', () => {
   assert.throws(() => g.assertOpen(nvda), (e: any) => e.status === 503 && /CoinGecko check/.test(e.message));
 });
 
-test('after a read of price and tickers the open is allowed', async () => {
+test('after a read of price, tickers and pools the open is allowed', async () => {
   const { source, calls } = fake();
   const g = guardFor(source);
   await g.refreshPrices();
   await g.refreshTickers();
+  assert.equal(g.verdict(nvda).code, 'liq_unread');
+  await g.refreshPools();
   assert.equal(g.verdict(nvda).ok, true);
   assert.doesNotThrow(() => g.assertOpen(nvda));
-  assert.deepEqual(calls, [`coinIds ${nvda.priceMint}`, 'prices nvidia-xstock', 'tickers nvidia-xstock']);
+  assert.deepEqual(calls, [`coinIds ${nvda.priceMint}`, 'prices nvidia-xstock', 'tickers nvidia-xstock', `pools ${nvda.priceMint}`]);
 });
 
 test('the coin id is resolved from the mint once', async () => {
@@ -109,6 +112,7 @@ test('an outage keeps the last read until it ages out, and the error is reported
   const g = createGuard({ source, markets: [nvda], deskUsd: () => 128.2, mode: 'required', plan: 'pro', now: () => now });
   await g.refreshPrices();
   await g.refreshTickers();
+  await g.refreshPools();
   down = true;
   await g.refreshPrices();
   assert.equal(g.verdict(nvda).ok, true);
@@ -169,6 +173,7 @@ test('with a desk volatility, an open waits for the CoinGecko history and then c
   const g = createGuard({ source, markets: [nvda], deskUsd: () => 128.2, deskVol: () => desk, mode: 'required', plan: 'pro', now: () => NOW });
   await g.refreshPrices();
   await g.refreshTickers();
+  await g.refreshPools();
   assert.equal(g.verdict(nvda).code, 'vol_unread');
   await g.refreshHistory();
   const read = g.verdict(nvda).vol!;
@@ -187,4 +192,38 @@ test('a failed history read keeps the open refused and says why', async () => {
   await g.refreshHistory();
   assert.equal(g.verdict(nvda).code, 'vol_unread');
   assert.match(g.snapshot().error!, /429/);
+});
+
+const pool = (base: string, quote: string, reserve: string) => ({
+  attributes: { reserve_in_usd: reserve },
+  relationships: { base_token: { data: { id: `solana_${base}` } }, quote_token: { data: { id: `solana_${quote}` } } },
+});
+const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const USDT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
+const WSOL = 'So11111111111111111111111111111111111111112';
+
+test('pool liquidity counts only the pools against USDC, USDT and SOL, on either side', () => {
+  const mint = nvda.priceMint;
+  const raw = { data: [pool(mint, USDC, '2000000.5'), pool(WSOL, mint, '300000'), pool(mint, USDT, '100'), pool('MemeMint111', mint, '959110'), pool(mint, 'OtherStock111', '236414'), pool(mint, USDC, 'nope')] };
+  assert.equal(parsePoolLiquidity(raw, mint), 2_300_100.5);
+  assert.equal(parsePoolLiquidity({ data: [] }, mint), 0);
+  assert.throws(() => parsePoolLiquidity({ error: 'nope' }, mint), /pool list/);
+});
+
+test('a failed pool read keeps the open refused and says why', async () => {
+  const g = guardFor(fake({ pools: async () => { throw new Error('429 pools'); } }).source);
+  await g.refreshPrices();
+  await g.refreshTickers();
+  await g.refreshPools();
+  assert.equal(g.verdict(nvda).code, 'liq_unread');
+  assert.match(g.snapshot().error!, /429 pools/);
+});
+
+test('pools are not asked again while the last read is young', async () => {
+  const { source, calls } = fake();
+  const g = guardFor(source);
+  await g.refreshPools();
+  await g.refreshPools(300);
+  assert.equal(calls.filter((c) => c.startsWith('pools')).length, 1);
+  assert.equal(g.snapshot().markets[0].poolsFetchedAt, NOW);
 });

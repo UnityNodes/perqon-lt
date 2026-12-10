@@ -121,3 +121,21 @@ test('without a desk volatility there is nothing to compare', () => {
   assert.equal(v.code, 'ok');
   assert.equal(v.vol, null);
 });
+
+test('deep pools pass and the liquidity is reported', () => {
+  const v = evaluateGuard(input({ pools: { usd: 4_346_001, at: NOW - 60 } }));
+  assert.equal(v.ok, true);
+  assert.deepEqual(v.liquidity, { usd: 4_346_001 });
+});
+
+test('thin pools refuse with what they hold and the minimum', () => {
+  const v = evaluateGuard(input({ pools: { usd: 42_000, at: NOW - 60 } }));
+  assert.equal(v.code, 'liq_thin');
+  assert.match(v.reason!, /\$42,000/);
+  assert.match(v.reason!, /\$100,000/);
+});
+
+test('unread or old pool data refuses instead of passing', () => {
+  assert.equal(evaluateGuard(input({ pools: { usd: null, at: 0 } })).code, 'liq_unread');
+  assert.equal(evaluateGuard(input({ pools: { usd: 4_000_000, at: NOW - GUARD_LIMITS.maxPoolAgeS - 1 } })).code, 'liq_unread');
+});

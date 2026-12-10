@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { marketCards, summary, errorNote } from '../src/lib/cg-guard.js';
+import { marketCards, summary, errorNote, ticketLine } from '../src/lib/cg-guard.js';
 
 const NOW = 1_796_900_000;
 
@@ -23,6 +23,12 @@ test('a market that agrees shows both references with their gaps and read ages',
 test('a volatility comparison is shown as two percentages and their gap', () => {
   const verdict = { ...market().verdict, vol: { desk: 1.03, cg: 0.991, gapPct: 3.9 } };
   assert.deepEqual(marketCards(snapshot([market({ verdict })]), NOW)[0].vol, { desk: '103.0%', cg: '99.1%', gap: '3.9%' });
+});
+
+test('pool liquidity is shown in whole dollars, and its absence is not a number', () => {
+  const verdict = { ...market().verdict, liquidity: { usd: 4346001.7 } };
+  assert.equal(marketCards(snapshot([market({ verdict })]), NOW)[0].liquidity, '$4,346,002');
+  assert.equal(marketCards(snapshot([market()]), NOW)[0].liquidity, null);
 });
 
 test('a refused market carries the reason', () => {
@@ -56,4 +62,22 @@ test('a failed read is one plain sentence, never the raw upstream body', () => {
   assert.equal(errorNote('Request timed out.'), 'The last CoinGecko read failed.');
   assert.equal(errorNote('no coin for mint of QQQx'), 'The last CoinGecko read failed.');
   assert.equal(errorNote(null), null);
+});
+
+test('a ticket line says what passed, with the numbers that were compared', () => {
+  const verdict = { ...market().verdict, vol: { desk: 1.03, cg: 0.991, gapPct: 3.9 }, liquidity: { usd: 3530521 } };
+  assert.deepEqual(ticketLine(snapshot([market({ verdict })]), 'NVDAx'), { ok: true, text: 'price gap 0.14%, volatility gap 3.9%, pools $3.5M' });
+  const small = { ...verdict, vol: null, liquidity: { usd: 622985 } };
+  assert.equal(ticketLine(snapshot([market({ verdict: small })]), 'NVDAx').text, 'price gap 0.14%, pools $623k');
+});
+
+test('a ticket line for a refused market is the reason itself', () => {
+  const verdict = { ok: false, code: 'liq_thin', reason: 'CoinGecko check: thin. New positions are off.', aggregate: null, cex: null };
+  assert.deepEqual(ticketLine(snapshot([market({ verdict })]), 'NVDAx'), { ok: false, text: 'CoinGecko check: thin. New positions are off.' });
+});
+
+test('a ticket says nothing when there is nothing true to say', () => {
+  assert.equal(ticketLine(null, 'NVDAx'), null);
+  assert.equal(ticketLine(snapshot([market()], { mode: 'off' }), 'NVDAx'), null);
+  assert.equal(ticketLine(snapshot([market()]), 'MSFTx'), null);
 });

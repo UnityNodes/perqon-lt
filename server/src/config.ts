@@ -42,6 +42,7 @@ export const COINGECKO_GUARD = env.COINGECKO_GUARD || '';
 export const CG_MAX_DIVERGENCE_BPS = num(env.CG_MAX_DIVERGENCE_BPS, 150);
 export const CG_MAX_AGE_S = num(env.CG_MAX_AGE_S, 300);
 export const CG_MAX_VOL_GAP_PCT = num(env.CG_MAX_VOL_GAP_PCT, 25);
+export const CG_MIN_POOL_LIQUIDITY_USD = num(env.CG_MIN_POOL_LIQUIDITY_USD, 100_000);
 
 /** Comma-separated origins allowed by CORS; empty = any origin (`*`). */
 export const CORS_ORIGINS = (env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);

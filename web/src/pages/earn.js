@@ -14,6 +14,7 @@ import { usdc, price, strike as fmtStrike, tokens, pct, left, dateET, timeET, da
 import { ACTION, tokenAta, usdcAta, pdas, PROGRAMS, quoteFee } from '../lib/tx.js';
 import { accountUrl, BRAND, NETWORK } from '../lib/env.js';
 import { claimTestTokens, onBalances } from '../lib/faucet.js';
+import '../lib/cg-line.js';
 
 mountShell();
 
@@ -131,6 +132,7 @@ function block() {
 /* ---------------- rendering ---------------- */
 
 function renderHead() {
+  $('cg-line').setAttribute('symbol', sym());
   $$('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === st.kind)));
   $('#kcCall').textContent = `Earn on your ${sym()}`;
   $('#kcPut').textContent = `Get paid to buy ${sym()} lower`;

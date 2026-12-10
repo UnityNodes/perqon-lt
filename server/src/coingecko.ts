@@ -1,6 +1,6 @@
 import Coingecko from '@coingecko/coingecko-typescript';
 import {
-  MARKETS, QuoteError, COINGECKO_PRO_API_KEY, COINGECKO_DEMO_API_KEY, COINGECKO_GUARD, CG_MAX_DIVERGENCE_BPS, CG_MAX_AGE_S, CG_MAX_VOL_GAP_PCT, type MarketDef,
+  MARKETS, QuoteError, COINGECKO_PRO_API_KEY, COINGECKO_DEMO_API_KEY, COINGECKO_GUARD, CG_MAX_DIVERGENCE_BPS, CG_MAX_AGE_S, CG_MAX_VOL_GAP_PCT, CG_MIN_POOL_LIQUIDITY_USD, type MarketDef,
 } from './config.ts';
 import { evaluateGuard, GUARD_LIMITS, type CexTicker, type GuardLimits, type Verdict } from './guard.ts';
 import { jupPrice } from './prices.ts';
@@ -17,6 +17,7 @@ export type CgSource = {
   prices(ids: string[]): Promise<Record<string, CgPrice>>;
   tickers(id: string): Promise<CexTicker[]>;
   history(id: string): Promise<CgClose[]>;
+  pools(mint: string): Promise<number>;
 };
 
 export type CgClose = { time: number; close: number };
@@ -28,12 +29,18 @@ const ENDPOINTS = {
   price: '/simple/price?include_last_updated_at=true',
   tickers: '/coins/{id}/tickers',
   history: '/coins/{id}/market_chart?vs_currency=usd&days=30',
+  pools: '/onchain/networks/solana/tokens/{mint}/pools',
 };
-const POLL_S: Record<CgPlan, { prices: number; tickers: number; perMinute: number }> = {
-  pro: { prices: 30, tickers: 120, perMinute: 200 },
-  demo: { prices: 60, tickers: 600, perMinute: 25 },
-  keyless: { prices: 120, tickers: 600, perMinute: 4 },
+const POLL_S: Record<CgPlan, { prices: number; tickers: number; pools: number; perMinute: number }> = {
+  pro: { prices: 30, tickers: 120, pools: 300, perMinute: 200 },
+  demo: { prices: 60, tickers: 600, pools: 600, perMinute: 25 },
+  keyless: { prices: 120, tickers: 600, pools: 600, perMinute: 4 },
 };
+const DEEP_QUOTES = new Set([
+  'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+  'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+  'So11111111111111111111111111111111111111112',
+]);
 
 const ID_RETRY_S = 3600;
 const HISTORY_S = 1800;
@@ -60,6 +67,17 @@ export function parseHistory(raw: any): CgClose[] {
     const time = Math.floor(Number(p?.[0]) / 1000), close = Number(p?.[1]);
     return time > 0 && close > 0 ? [{ time, close }] : [];
   });
+}
+
+export function parsePoolLiquidity(raw: any, mint: string): number {
+  if (!Array.isArray(raw?.data)) throw new Error('CoinGecko returned no pool list');
+  const token = (p: any, side: 'base_token' | 'quote_token') => String(p?.relationships?.[side]?.data?.id ?? '').replace(/^solana_/, '');
+  return raw.data.reduce((sum: number, p: any) => {
+    const base = token(p, 'base_token'), quote = token(p, 'quote_token');
+    const other = base === mint ? quote : quote === mint ? base : '';
+    const reserve = Number(p?.attributes?.reserve_in_usd);
+    return DEEP_QUOTES.has(other) && reserve > 0 ? sum + reserve : sum;
+  }, 0);
 }
 
 export function parseCoinIds(raw: any, mints: string[]): Record<string, string> {
@@ -110,10 +128,14 @@ export function sdkSource(plan: CgPlan, proKey: string, demoKey: string): CgSour
       await acquire();
       return parseHistory(await client.coins.marketChart.get(id, { vs_currency: 'usd', days: '30' }));
     },
+    async pools(mint) {
+      await acquire();
+      return parsePoolLiquidity(await client.onchain.networks.tokens.pools.get(mint, { network: 'solana' }), mint);
+    },
   };
 }
 
-type MarketState = { coinId: string | null; price: CgPrice | null; priceFetchedAt: number; tickers: CexTicker[]; tickersFetchedAt: number; vol: number | null; volFetchedAt: number };
+type MarketState = { coinId: string | null; price: CgPrice | null; priceFetchedAt: number; tickers: CexTicker[]; tickersFetchedAt: number; vol: number | null; volFetchedAt: number; liq: number | null; liqFetchedAt: number };
 
 export type GuardOptions = {
   source: CgSource;
@@ -128,8 +150,8 @@ export type GuardOptions = {
 
 export function createGuard({ source, markets, deskUsd, deskVol, mode, plan, limits = GUARD_LIMITS, now = nowS }: GuardOptions) {
   const state = new Map<string, MarketState>(
-    markets.map((m) => [m.mint, { coinId: null, price: null, priceFetchedAt: 0, tickers: [], tickersFetchedAt: 0, vol: null, volFetchedAt: 0 }]));
-  const errors = { ids: '', prices: '', tickers: '', history: '' };
+    markets.map((m) => [m.mint, { coinId: null, price: null, priceFetchedAt: 0, tickers: [], tickersFetchedAt: 0, vol: null, volFetchedAt: 0, liq: null, liqFetchedAt: 0 }]));
+  const errors = { ids: '', prices: '', tickers: '', history: '', pools: '' };
   let idsAskedAt = -Infinity;
   const lastError = () => Object.values(errors).filter(Boolean).join('; ');
 
@@ -208,9 +230,30 @@ export function createGuard({ source, markets, deskUsd, deskVol, mode, plan, lim
     return historyRun;
   }
 
+  async function readPools(olderThanS: number) {
+    let failed = '';
+    for (const m of markets) {
+      const s = state.get(m.mint)!;
+      if (s.liqFetchedAt && now() - s.liqFetchedAt < olderThanS) continue;
+      try {
+        s.liq = await source.pools(m.priceMint);
+        s.liqFetchedAt = now();
+      } catch (e: any) {
+        failed = e.message;
+      }
+    }
+    errors.pools = failed;
+  }
+
+  let poolRun: Promise<void> | null = null;
+  function refreshPools(olderThanS = 0) {
+    poolRun ??= readPools(olderThanS).finally(() => { poolRun = null; });
+    return poolRun;
+  }
+
   function verdict(m: MarketDef, t = now()): Verdict {
     const s = state.get(m.mint);
-    return evaluateGuard({ symbol: m.symbol, nowS: t, deskUsd: deskUsd(m), aggregate: s?.price ?? null, tickers: s?.tickers ?? [], tickersAt: s?.tickersFetchedAt ?? 0, vol: deskVol && { desk: deskVol(m), cg: s?.vol ?? null, at: s?.volFetchedAt ?? 0 } }, limits);
+    return evaluateGuard({ symbol: m.symbol, nowS: t, deskUsd: deskUsd(m), aggregate: s?.price ?? null, tickers: s?.tickers ?? [], tickersAt: s?.tickersFetchedAt ?? 0, vol: deskVol && { desk: deskVol(m), cg: s?.vol ?? null, at: s?.volFetchedAt ?? 0 }, pools: { usd: s?.liq ?? null, at: s?.liqFetchedAt ?? 0 } }, limits);
   }
 
   const blockReason = (m: MarketDef, t = now()) => (mode === 'off' ? null : verdict(m, t).reason);
@@ -229,13 +272,13 @@ export function createGuard({ source, markets, deskUsd, deskVol, mode, plan, lim
         const desk = deskUsd(m);
         return {
           symbol: m.symbol, priceMint: m.priceMint, coinId: s.coinId, deskUsd: Number.isFinite(desk) ? desk : null,
-          priceFetchedAt: s.priceFetchedAt || null, tickersFetchedAt: s.tickersFetchedAt || null, verdict: verdict(m, t),
+          priceFetchedAt: s.priceFetchedAt || null, tickersFetchedAt: s.tickersFetchedAt || null, poolsFetchedAt: s.liqFetchedAt || null, verdict: verdict(m, t),
         };
       }),
     };
   }
 
-  return { refreshPrices, refreshTickers, refreshHistory, verdict, blockReason, assertOpen, snapshot, mode, plan };
+  return { refreshPrices, refreshTickers, refreshHistory, refreshPools, verdict, blockReason, assertOpen, snapshot, mode, plan };
 }
 
 const plan = keyPlan(COINGECKO_PRO_API_KEY, COINGECKO_DEMO_API_KEY);
@@ -247,7 +290,7 @@ export const cg = createGuard({
   deskVol: (m) => ivFor(m)?.rv ?? null,
   mode: guardMode(COINGECKO_GUARD, plan),
   plan,
-  limits: { ...GUARD_LIMITS, maxDivergenceBps: CG_MAX_DIVERGENCE_BPS, maxAgeS: CG_MAX_AGE_S, maxVolGapPct: CG_MAX_VOL_GAP_PCT },
+  limits: { ...GUARD_LIMITS, maxDivergenceBps: CG_MAX_DIVERGENCE_BPS, maxAgeS: CG_MAX_AGE_S, maxVolGapPct: CG_MAX_VOL_GAP_PCT, minPoolLiquidityUsd: CG_MIN_POOL_LIQUIDITY_USD },
 });
 
 let started = false;
@@ -259,6 +302,7 @@ export async function startCoingecko() {
     await cg.refreshPrices();
     await cg.refreshTickers(every.tickers + every.prices);
     await cg.refreshHistory(HISTORY_S);
+    await cg.refreshPools(every.pools);
   };
   setInterval(prices, every.prices * 1000).unref();
   setInterval(() => cg.refreshTickers(), every.tickers * 1000).unref();

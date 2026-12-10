@@ -145,17 +145,18 @@
 
       <section id="coingecko" aria-labelledby="cg-h">
         <h2 id="cg-h">CoinGecko price check</h2>
-        <p>The desk takes its price from Jupiter and signs quotes with it. Before it signs a quote that opens a new option or perpetual option, it compares that price, and the volatility behind it, with CoinGecko. The <a class="link" href="/check">Price check</a> page shows each market live, with the reason for every refusal.</p>
+        <p>The desk takes its price from Jupiter and signs quotes with it. Before it signs a quote that opens a new option or perpetual option, it compares that price, and the volatility behind it, with CoinGecko, and checks how deep the pools behind the price are. The <a class="link" href="/check">Price check</a> page shows each market live, with the reason for every refusal.</p>
         <table class="doc-table">
           <thead><tr><th scope="col">What is compared</th><th scope="col">A new position opens when</th></tr></thead>
           <tbody>
             <tr><th scope="row">CoinGecko price</th><td>It is no older than 5 minutes and within 1.5% of the desk price</td></tr>
             <tr><th scope="row">Exchange median</th><td>The desk price is within 1.5% of the median of centralized exchange tickers that traded in the last 15 minutes with at least $10,000 of daily volume. A market with none is judged on the CoinGecko price alone</td></tr>
             <tr><th scope="row">30-day volatility</th><td>The desk's volatility is within 25% of the one measured from CoinGecko hourly prices read in the last 2 hours</td></tr>
+            <tr><th scope="row">Solana pool liquidity</th><td>The stock's pools against USDC, USDT or SOL hold at least $100,000, from CoinGecko on-chain data read in the last 15 minutes</td></tr>
           </tbody>
         </table>
         <p>The exchange median is there because CoinGecko's price for an xStock is mostly decided by the same Solana pools Jupiter routes through. These are the default limits; the Price check page shows the ones in force.</p>
-        <p>A price or history the desk has not read counts as a refusal. Closing, exercise, settle, collect and funding are not checked.</p>
+        <p>A price, history or pool list the desk has not read counts as a refusal. Closing, exercise, settle, collect and funding are not checked.</p>
         <p>The check runs on the desk. The program on Solana verifies the desk's signature and its own limits, and does not read CoinGecko. Perps filled by Phoenix are not checked.</p>
       </section>
 

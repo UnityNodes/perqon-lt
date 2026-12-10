@@ -6,6 +6,8 @@ export const GUARD_LIMITS = {
   maxCexSpreadPct: 2,
   maxVolGapPct: 25,
   maxVolAgeS: 7200,
+  minPoolLiquidityUsd: 100_000,
+  maxPoolAgeS: 900,
 };
 
 export type GuardLimits = typeof GUARD_LIMITS;
@@ -23,7 +25,7 @@ export type CexTicker = {
 
 export type CexReference = { usd: number; venues: string[] };
 
-export type GuardCode = 'ok' | 'no_data' | 'stale' | 'diverged' | 'cex_unread' | 'cex_diverged' | 'vol_unread' | 'vol_diverged';
+export type GuardCode = 'ok' | 'no_data' | 'stale' | 'diverged' | 'cex_unread' | 'cex_diverged' | 'vol_unread' | 'vol_diverged' | 'liq_unread' | 'liq_thin';
 
 export type Verdict = {
   ok: boolean;
@@ -32,6 +34,7 @@ export type Verdict = {
   aggregate: { usd: number; bps: number; ageS: number } | null;
   cex: (CexReference & { bps: number }) | null;
   vol: { desk: number; cg: number; gapPct: number } | null;
+  liquidity: { usd: number } | null;
 };
 
 export type GuardInput = {
@@ -42,6 +45,7 @@ export type GuardInput = {
   tickers: CexTicker[];
   tickersAt: number;
   vol?: { desk: number | null; cg: number | null; at: number };
+  pools?: { usd: number | null; at: number };
 };
 
 export const isCentralized = (t: { base: string }) => t.base.length < 20;
@@ -68,6 +72,7 @@ const bpsBetween = (a: number, ref: number) => Math.round((Math.abs(a - ref) / r
 const money = (x: number) => `$${x.toFixed(2)}`;
 const percent = (bps: number) => `${(bps / 100).toFixed(2)}%`;
 const OFF = 'New positions are off.';
+const dollars = (x: number) => `$${Math.round(x).toLocaleString('en-US')}`;
 
 export function evaluateGuard(i: GuardInput, limits: GuardLimits = GUARD_LIMITS): Verdict {
   const ref = cexReference(i.tickers, i.nowS, limits);
@@ -79,7 +84,8 @@ export function evaluateGuard(i: GuardInput, limits: GuardLimits = GUARD_LIMITS)
   const vol = compared?.cg != null && positive(compared.cg)
     ? { desk: compared.desk, cg: compared.cg, gapPct: Math.round((Math.abs(compared.desk - compared.cg) / compared.cg) * 1000) / 10 }
     : null;
-  const refuse = (code: GuardCode, reason: string): Verdict => ({ ok: false, code, reason: `CoinGecko check: ${reason} ${OFF}`, aggregate, cex, vol });
+  const liquidity = i.pools?.usd != null && Number.isFinite(i.pools.usd) ? { usd: i.pools.usd } : null;
+  const refuse = (code: GuardCode, reason: string): Verdict => ({ ok: false, code, reason: `CoinGecko check: ${reason} ${OFF}`, aggregate, cex, vol, liquidity });
 
   if (!positive(i.deskUsd)) return refuse('no_data', `the desk has no price for ${i.symbol}.`);
   if (!aggregate) return refuse('no_data', `no CoinGecko price for ${i.symbol} yet.`);
@@ -97,5 +103,9 @@ export function evaluateGuard(i: GuardInput, limits: GuardLimits = GUARD_LIMITS)
   if (vol && vol.gapPct > limits.maxVolGapPct) {
     return refuse('vol_diverged', `desk 30-day volatility ${(vol.desk * 100).toFixed(1)}% is ${vol.gapPct}% away from ${(vol.cg * 100).toFixed(1)}% on CoinGecko (limit ${limits.maxVolGapPct}%).`);
   }
-  return { ok: true, code: 'ok', reason: null, aggregate, cex, vol };
+  if (i.pools && (!liquidity || i.nowS - i.pools.at > limits.maxPoolAgeS)) return refuse('liq_unread', `the Solana pools of ${i.symbol} are not read yet or the read is too old.`);
+  if (liquidity && liquidity.usd < limits.minPoolLiquidityUsd) {
+    return refuse('liq_thin', `the Solana pools of ${i.symbol} hold ${dollars(liquidity.usd)} against USDC, USDT and SOL (minimum ${dollars(limits.minPoolLiquidityUsd)}), too thin to trust the price.`);
+  }
+  return { ok: true, code: 'ok', reason: null, aggregate, cex, vol, liquidity };
 }

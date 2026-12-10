@@ -1305,3 +1305,21 @@ td .tki {
 .board-pane {
   padding: 16px 16px 20px;
 }
+
+cg-line {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--meta);
+}
+cg-line[hidden] {
+  display: none;
+}
+cg-line a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+cg-line.refused {
+  color: var(--warn);
+}

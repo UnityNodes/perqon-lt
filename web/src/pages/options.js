@@ -15,6 +15,7 @@ import { usdc, price, strike as fmtStrike, tokens, left, dateET, timeET, sameDay
 import { ACTION, tokenAta, usdcAta, pdas } from '../lib/tx.js';
 import { accountUrl, BRAND, NETWORK } from '../lib/env.js';
 import { onBalances } from '../lib/faucet.js';
+import '../lib/cg-line.js';
 
 mountShell();
 $('#chainWrap')?.addEventListener('scroll', () => $('#chainHint')?.classList.add('seen'), { once: true, passive: true });
@@ -181,6 +182,7 @@ function renderTicket() {
   const l = leg();
   const e = st.exp;
   $('#sizeUnit').textContent = sym();
+  $('cg-line').setAttribute('symbol', sym());
   const lim = sizeLimits();
   $('#sizeRange').textContent = lim ? `min ${tokens(lim.min)}  max ${tokens(lim.max)}` : '';
   const err = W.address() || !/You have/.test(sizeError() || '') ? sizeError() : null;

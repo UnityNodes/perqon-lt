@@ -13,6 +13,7 @@ import { api } from '../lib/api.js';
 import * as W from '../lib/wallet.js';
 import { loadBalances } from '../lib/chain.js';
 import { quoteAuth } from '../lib/signin.js';
+import '../lib/cg-line.js';
 import { ensureRisk } from '../lib/risk.js';
 import { txToast, $ } from '../lib/ui.js';
 import { now, esc, usdc, usdc4, price, tokens, fromRaw, toRaw, signedUsdc, pct } from '../lib/format.js';
@@ -172,6 +173,7 @@ function renderTicket() {
   const sl = $('#spotLine');
   if (sl) sl.innerHTML = m() ? `${esc(sym())} <span class="num">${price(spot())}</span>` : '&nbsp;';
   $('#sizeUnit') && ($('#sizeUnit').textContent = sym());
+  $('cg-line')?.setAttribute('symbol', sym());
   $('#levOut') && ($('#levOut').textContent = `${st.lev}×`);
   const d = derived();
   $('#tExp').textContent = d && d.notional ? usdc(st.firm ? st.firm.reserved : d.notional) : '—';
