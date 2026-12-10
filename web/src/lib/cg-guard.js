@@ -19,6 +19,7 @@ export function marketCards(snap, nowS) {
       aggregate: aggregate ? { price: money(aggregate.usd), gap: percent(aggregate.bps), read: since(m.priceFetchedAt, nowS) } : null,
       exchanges: cex ? { price: money(cex.usd), gap: percent(cex.bps), venues: cex.venues.join(', '), read: since(m.tickersFetchedAt, nowS) } : null,
       vol: vol ? { desk: `${(vol.desk * 100).toFixed(1)}%`, cg: `${(vol.cg * 100).toFixed(1)}%`, gap: `${vol.gapPct.toFixed(1)}%` } : null,
+      iv: m.deskIv ? { sells: `${(m.deskIv.ask * 100).toFixed(1)}%`, buys: `${(m.deskIv.bid * 100).toFixed(1)}%` } : null,
       liquidity: liquidity ? `$${Math.round(liquidity.usd).toLocaleString('en-US')}` : null,
       noExchanges: cex ? null : m.tickersFetchedAt ? 'No exchange ticker is fresh and liquid enough.' : 'Exchange tickers are not read yet.',
     };
@@ -33,7 +34,7 @@ export function errorNote(error) {
 export function summary(snap) {
   if (snap.mode === 'off') return 'The CoinGecko check is off on this server.';
   const open = snap.markets.filter((m) => m.verdict.ok).length;
-  return `${open} of ${snap.markets.length} markets can open a new position.`;
+  return `${open} of ${snap.markets.length} markets pass the CoinGecko check.`;
 }
 
 const shortUsd = (x) => (x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : `$${Math.round(x / 1e3)}k`);

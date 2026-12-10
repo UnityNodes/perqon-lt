@@ -227,3 +227,29 @@ test('pools are not asked again while the last read is young', async () => {
   assert.equal(calls.filter((c) => c.startsWith('pools')).length, 1);
   assert.equal(g.snapshot().markets[0].poolsFetchedAt, NOW);
 });
+
+test('a ticker answer without a list is a failed read, not a market with no exchanges', async () => {
+  assert.throws(() => parseTickers({ error: 'nope' }), /ticker list/);
+  const g = guardFor(fake({ tickers: async () => parseTickers({}) }).source);
+  await g.refreshPrices();
+  await g.refreshTickers();
+  await g.refreshPools();
+  assert.equal(g.verdict(nvda).code, 'cex_unread');
+});
+
+test('a price history that stopped days ago is not treated as a fresh read', async () => {
+  const old = hourly(0.01).map((b) => ({ ...b, time: b.time - 3 * 86400 }));
+  const g = createGuard({ source: fake({ history: async () => old }).source, markets: [nvda], deskUsd: () => 128.2, deskVol: () => 0.9, mode: 'required', plan: 'pro', now: () => NOW });
+  await g.refreshPrices();
+  await g.refreshTickers();
+  await g.refreshPools();
+  await g.refreshHistory();
+  assert.equal(g.verdict(nvda).code, 'vol_unread');
+  assert.match(g.snapshot().error!, /ends too long ago/);
+});
+
+test('the snapshot carries the volatility the desk sells and buys at, next to the one it compares', async () => {
+  const g = createGuard({ source: fake().source, markets: [nvda], deskUsd: () => 128.2, deskVol: () => 0.9, deskIv: () => ({ ask: 1.035, bid: 0.8 }), mode: 'required', plan: 'pro', now: () => NOW });
+  assert.deepEqual(g.snapshot().markets[0].deskIv, { ask: 1.035, bid: 0.8 });
+  assert.equal(guardFor(fake().source).snapshot().markets[0].deskIv, null);
+});

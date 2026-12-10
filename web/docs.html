@@ -86,7 +86,7 @@
 
       <section id="token2022" aria-labelledby="t22-h">
         <h2 id="t22-h">Token-2022 safeguards</h2>
-        <p>xStocks are Token-2022 tokens with extensions that give the issuer powers. The program reads the token's mint on every trade and moves xStocks only with checked transfers.</p>
+        <p>xStocks are Token-2022 tokens with extensions that give the issuer powers. The program reads the token's mint when it fills, exercises or settles an option and moves xStocks only with checked transfers. Perpetual options move USDC only, so there the desk checks the mint before it signs a quote.</p>
         <dl class="doc-dl">
           <dt>Pause</dt>
           <dd>The issuer can stop all transfers of a token. While a token is paused, no new option opens on it. If a pause hits an exercise window, anyone can record it on the position, and the window then stays open until 24 hours after the issuer resumes transfers.</dd>
@@ -95,7 +95,7 @@
           <dt>Multiplier</dt>
           <dd>The issuer pays dividends by raising a multiplier instead of sending new tokens. Wallets show the token amount times the multiplier. The program records the multiplier when a position opens; the desk prices with it. See <a href="#units">token units</a>.</dd>
           <dt>Transfer hook</dt>
-          <dd>If the issuer ever attaches a transfer hook program to a token, the program refuses new trades on it.</dd>
+          <dd>If the issuer ever attaches a transfer hook program to a token, new trades on it are refused: by the program for options, by the desk for perpetual options.</dd>
         </dl>
       </section>
 
@@ -151,7 +151,7 @@
           <tbody>
             <tr><th scope="row">CoinGecko price</th><td>It is no older than 5 minutes and within 1.5% of the desk price</td></tr>
             <tr><th scope="row">Exchange median</th><td>The desk price is within 1.5% of the median of centralized exchange tickers that traded in the last 15 minutes with at least $10,000 of daily volume. A market with none is judged on the CoinGecko price alone</td></tr>
-            <tr><th scope="row">30-day volatility</th><td>The desk's volatility is within 25% of the one measured from CoinGecko hourly prices read in the last 2 hours</td></tr>
+            <tr><th scope="row">30-day realized volatility</th><td>The figure the desk starts its premiums from is within 25% of the one measured from CoinGecko hourly prices read in the last 2 hours. The markup, the floor and the buying figure are not compared</td></tr>
             <tr><th scope="row">Solana pool liquidity</th><td>The stock's pools against USDC, USDT or SOL hold at least $100,000, from CoinGecko on-chain data read in the last 15 minutes</td></tr>
           </tbody>
         </table>

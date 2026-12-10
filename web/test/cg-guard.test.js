@@ -53,7 +53,7 @@ test('with the check off no market claims to be checked', () => {
 
 test('the summary counts the markets that can open', () => {
   const refused = market({ verdict: { ok: false, code: 'stale', reason: 'x', aggregate: null, cex: null } });
-  assert.equal(summary(snapshot([market(), refused])), '1 of 2 markets can open a new position.');
+  assert.equal(summary(snapshot([market(), refused])), '1 of 2 markets pass the CoinGecko check.');
   assert.equal(summary(snapshot([market()], { mode: 'off' })), 'The CoinGecko check is off on this server.');
 });
 
@@ -80,4 +80,10 @@ test('a ticket says nothing when there is nothing true to say', () => {
   assert.equal(ticketLine(null, 'NVDAx'), null);
   assert.equal(ticketLine(snapshot([market()], { mode: 'off' }), 'NVDAx'), null);
   assert.equal(ticketLine(snapshot([market()]), 'MSFTx'), null);
+});
+
+test('the volatility the desk sells and buys at is shown apart from the one it compares', () => {
+  const verdict = { ...market().verdict, vol: { desk: 0.38, cg: 0.39, gapPct: 2.6 } };
+  assert.deepEqual(marketCards(snapshot([market({ verdict, deskIv: { ask: 0.55, bid: 0.3 } })]), NOW)[0].iv, { sells: '55.0%', buys: '30.0%' });
+  assert.equal(marketCards(snapshot([market({ verdict })]), NOW)[0].iv, null);
 });

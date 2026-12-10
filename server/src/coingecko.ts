@@ -90,8 +90,11 @@ export function parseCoinIds(raw: any, mints: string[]): Record<string, string> 
   return out;
 }
 
+const MAX_HISTORY_LAG_S = 6 * 3600;
+
 export function parseTickers(raw: any): CexTicker[] {
-  return (raw?.tickers ?? []).map((t: any): CexTicker => ({
+  if (!Array.isArray(raw?.tickers)) throw new Error('CoinGecko returned no ticker list');
+  return raw.tickers.map((t: any): CexTicker => ({
     venue: String(t?.market?.name ?? ''),
     base: String(t?.base ?? ''),
     usd: Number(t?.converted_last?.usd),
@@ -142,13 +145,14 @@ export type GuardOptions = {
   markets: MarketDef[];
   deskUsd: (m: MarketDef) => number;
   deskVol?: (m: MarketDef) => number | null;
+  deskIv?: (m: MarketDef) => { ask: number; bid: number } | null;
   mode: CgMode;
   plan: CgPlan;
   limits?: GuardLimits;
   now?: () => number;
 };
 
-export function createGuard({ source, markets, deskUsd, deskVol, mode, plan, limits = GUARD_LIMITS, now = nowS }: GuardOptions) {
+export function createGuard({ source, markets, deskUsd, deskVol, deskIv, mode, plan, limits = GUARD_LIMITS, now = nowS }: GuardOptions) {
   const state = new Map<string, MarketState>(
     markets.map((m) => [m.mint, { coinId: null, price: null, priceFetchedAt: 0, tickers: [], tickersFetchedAt: 0, vol: null, volFetchedAt: 0, liq: null, liqFetchedAt: 0 }]));
   const errors = { ids: '', prices: '', tickers: '', history: '', pools: '' };
@@ -213,7 +217,9 @@ export function createGuard({ source, markets, deskUsd, deskVol, mode, plan, lim
     for (const s of state.values()) {
       if (!s.coinId || (s.volFetchedAt && now() - s.volFetchedAt < olderThanS)) continue;
       try {
-        const estimate = realizedVol((await source.history(s.coinId)) as Bar[]);
+        const bars = (await source.history(s.coinId)) as Bar[];
+        if (bars.length && now() - bars[bars.length - 1].time > MAX_HISTORY_LAG_S) throw new Error(`price history of ${s.coinId} ends too long ago`);
+        const estimate = realizedVol(bars);
         if (!estimate) throw new Error(`price history of ${s.coinId} is too short`);
         s.vol = estimate.rv;
         s.volFetchedAt = now();
@@ -272,7 +278,7 @@ export function createGuard({ source, markets, deskUsd, deskVol, mode, plan, lim
         const desk = deskUsd(m);
         return {
           symbol: m.symbol, priceMint: m.priceMint, coinId: s.coinId, deskUsd: Number.isFinite(desk) ? desk : null,
-          priceFetchedAt: s.priceFetchedAt || null, tickersFetchedAt: s.tickersFetchedAt || null, poolsFetchedAt: s.liqFetchedAt || null, verdict: verdict(m, t),
+          deskIv: deskIv?.(m) ?? null, priceFetchedAt: s.priceFetchedAt || null, tickersFetchedAt: s.tickersFetchedAt || null, poolsFetchedAt: s.liqFetchedAt || null, verdict: verdict(m, t),
         };
       }),
     };
@@ -288,6 +294,10 @@ export const cg = createGuard({
   markets: MARKETS,
   deskUsd: (m) => jupPrice(m.mint)?.p.usdPrice ?? NaN,
   deskVol: (m) => ivFor(m)?.rv ?? null,
+  deskIv: (m) => {
+    const v = ivFor(m);
+    return v && { ask: v.iv, bid: v.ivBid };
+  },
   mode: guardMode(COINGECKO_GUARD, plan),
   plan,
   limits: { ...GUARD_LIMITS, maxDivergenceBps: CG_MAX_DIVERGENCE_BPS, maxAgeS: CG_MAX_AGE_S, maxVolGapPct: CG_MAX_VOL_GAP_PCT, minPoolLiquidityUsd: CG_MIN_POOL_LIQUIDITY_USD },

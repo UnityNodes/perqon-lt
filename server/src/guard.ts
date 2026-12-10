@@ -75,7 +75,7 @@ const OFF = 'New positions are off.';
 const dollars = (x: number) => `$${Math.round(x).toLocaleString('en-US')}`;
 
 export function evaluateGuard(i: GuardInput, limits: GuardLimits = GUARD_LIMITS): Verdict {
-  const ref = cexReference(i.tickers, i.nowS, limits);
+  const ref = cexReference(i.tickers, i.tickersAt || i.nowS, limits);
   const aggregate = i.aggregate && positive(i.aggregate.usd)
     ? { usd: i.aggregate.usd, ageS: Math.max(0, i.nowS - i.aggregate.updatedAt), bps: positive(i.deskUsd) ? bpsBetween(i.deskUsd, i.aggregate.usd) : 0 }
     : null;
@@ -101,7 +101,7 @@ export function evaluateGuard(i: GuardInput, limits: GuardLimits = GUARD_LIMITS)
   }
   if (compared && (!vol || i.nowS - compared.at > limits.maxVolAgeS)) return refuse('vol_unread', `the 30-day price history of ${i.symbol} is not read yet or is too old.`);
   if (vol && vol.gapPct > limits.maxVolGapPct) {
-    return refuse('vol_diverged', `desk 30-day volatility ${(vol.desk * 100).toFixed(1)}% is ${vol.gapPct}% away from ${(vol.cg * 100).toFixed(1)}% on CoinGecko (limit ${limits.maxVolGapPct}%).`);
+    return refuse('vol_diverged', `desk 30-day realized volatility ${(vol.desk * 100).toFixed(1)}% is ${vol.gapPct}% away from ${(vol.cg * 100).toFixed(1)}% on CoinGecko (limit ${limits.maxVolGapPct}%).`);
   }
   if (i.pools && (!liquidity || i.nowS - i.pools.at > limits.maxPoolAgeS)) return refuse('liq_unread', `the Solana pools of ${i.symbol} are not read yet or the read is too old.`);
   if (liquidity && liquidity.usd < limits.minPoolLiquidityUsd) {

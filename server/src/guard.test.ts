@@ -107,7 +107,7 @@ test('a desk volatility far from CoinGecko refuses, in either direction', () => 
     const v = evaluateGuard(input({ vol: vol(desk, 0.32) }));
     assert.equal(v.ok, false);
     assert.equal(v.code, 'vol_diverged');
-    assert.match(v.reason!, /30-day volatility.*New positions are off/);
+    assert.match(v.reason!, /30-day realized volatility.*New positions are off/);
   }
 });
 
@@ -138,4 +138,10 @@ test('thin pools refuse with what they hold and the minimum', () => {
 test('unread or old pool data refuses instead of passing', () => {
   assert.equal(evaluateGuard(input({ pools: { usd: null, at: 0 } })).code, 'liq_unread');
   assert.equal(evaluateGuard(input({ pools: { usd: 4_000_000, at: NOW - GUARD_LIMITS.maxPoolAgeS - 1 } })).code, 'liq_unread');
+});
+
+test('an exchange that disagreed when it was read still disagrees while that read is in use', () => {
+  const tickers = [ticker('Bybit', 134.7, { tradedAt: NOW - 700 })];
+  assert.equal(evaluateGuard(input({ tickers, tickersAt: NOW })).code, 'cex_diverged');
+  assert.equal(evaluateGuard(input({ tickers, tickersAt: NOW, nowS: NOW + 201, aggregate: { usd: 128.1, updatedAt: NOW + 200 } })).code, 'cex_diverged');
 });

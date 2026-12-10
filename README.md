@@ -113,8 +113,8 @@ xStocks are Token-2022 tokens with live issuer controls (layout checked on the m
 | Real open | [`Cm1FH1sM...HNVJQ`](https://explorer.solana.com/tx/Cm1FH1sMUWKRNHcjpzrkTPheGsNEMwEYZtdJJNNz1eWZmtNV1hmJJCtiGveSqBJ8Hrt1gVUWxKJCFeo6USHNVJQ?cluster=devnet) |
 | Real settle, 92 s later | [`3b7CmNs7...GuGyy7`](https://explorer.solana.com/tx/3b7CmNs7VSZyrNvdxZLg3MTRNF9r5psoKELP7aJdPr22BqBCVqHR1GCNjW19K7h7pZpJgfjeCbqPZ3JG32SuGyy7?cluster=devnet): funding charged 0.000001 USDC, position closed, margin returned |
 | Program tests | 34, native Rust, [LiteSVM](https://github.com/LiteSVM/litesvm) against mainnet Token-2022 fixtures. They also pass against the bytes of the binary on chain |
-| Server tests | 174 (`cd server && npm test`) |
-| Web tests | 116 (`cd web && npm test`) |
+| Server tests | 178 (`cd server && npm test`) |
+| Web tests | 117 (`cd web && npm test`) |
 
 Every perpetual position is also listed on the [technical page](https://perqon.unitynodes.com/tech), read live from the desk.
 
@@ -136,7 +136,7 @@ For each of the nine xStocks, the desk:
 1. **Finds the coin by mint address.** `/coins/list?include_platform=true` maps the Solana mint the desk prices to a CoinGecko coin id, so no ticker name is trusted.
 2. **Reads the price and its update time.** `/simple/price?include_last_updated_at=true`.
 3. **Reads exchange tickers.** `/coins/{id}/tickers`. The aggregated price is mostly decided by the same Solana pools Jupiter routes through, so on its own it is not an independent check. The desk also takes the median of centralized exchange tickers that are fresh, liquid and tight.
-4. **Checks the volatility it prices with.** `/coins/{id}/market_chart?days=30`. Premiums come from the 30-day realized volatility of the Phoenix perp on the underlying stock. The desk measures the same figure from CoinGecko's hourly prices of the token itself, and refuses to open when the two differ by more than 25%. On 10 December 2026 they were within 4% of each other on all five options markets.
+4. **Checks the volatility it prices with.** `/coins/{id}/market_chart?days=30`. Premiums start from the 30-day realized volatility of the Phoenix perp on the underlying stock; the desk sells above it (a markup and a floor) and buys at a separate jump-robust figure, neither of which is compared. The desk measures the same figure from CoinGecko's hourly prices of the token itself, and refuses to open when the two differ by more than 25%. On 10 December 2026 they were within 4% of each other on all five options markets.
 5. **Reads how deep the price is.** `/onchain/networks/solana/tokens/{mint}/pools`. The desk price is a Jupiter route through Solana pools, so a thin pool is a price that one trade can push. The desk adds up the stock's pools against USDC, USDT and SOL (pools paired with memecoins or other stocks are left out) and refuses to open under $100,000. On 10 December 2026 the nine stocks held between about $590,000 and $3.5 million.
 
 A new position is refused, with the reason shown to the user, when:
@@ -149,7 +149,7 @@ A new position is refused, with the reason shown to the user, when:
 | Exchanges not read | Tickers were never read, or the last read is older than 900 s |
 | Exchanges diverged | The desk price is more than 1.50% from the exchange median |
 | Volatility not read | The 30-day price history was never read, or the last read is older than 2 h |
-| Volatility diverged | The desk's 30-day volatility is more than 25% away from CoinGecko's |
+| Volatility diverged | The desk's 30-day realized volatility is more than 25% away from CoinGecko's |
 | Pools not read | The pool list was never read, or the last read is older than 900 s |
 | Pools too thin | The pools against USDC, USDT and SOL hold less than $100,000 |
 
@@ -157,9 +157,9 @@ Closing, settling and funding are never blocked. A market with no usable exchang
 
 ![Price check page: desk price, CoinGecko price and exchange median for each xStock](docs/img/check-desktop.png)
 
-<img src="docs/img/check-mobile-refused.png" width="320" alt="A refused market with its reason, on a phone">
+<img src="docs/img/check-mobile-ticket.png" width="320" alt="The check result inside the order form, on a phone">
 
-Both screenshots are live data read without an API key, which is why the page notes the rate limit.
+Both screenshots are live data from 10 December 2026, read with a Pro key. A refused market shows its reason in the same two places, and the signing request returns it.
 
 Where to see it: each order form (perp option, options, earn) says whether the check passed and with what numbers, before anything is signed. The **Price check** page (`/check`) shows both references, the gaps, the venues, the volatility, the pool depth and the age of every read; `GET /api/coingecko` returns the same as JSON; `cd server && npm run guard` prints it for all nine markets from live data.
 
@@ -184,7 +184,7 @@ Data by Coingecko API.
 ## How Solana is used
 
 - **The trade itself.** A native Solana program holds the margin, the pool and the perpetual book. A signed quote is verified by the Ed25519 precompile and read through the instructions sysvar, in the same transaction that moves the money.
-- **The assets.** xStocks are Token-2022 tokens. The program reads the mint's pause flag and transfer hook before it opens a position.
+- **The assets.** xStocks are Token-2022 tokens. The program reads the mint's pause flag and transfer hook before it fills an option. Perpetual options move USDC only, so there the desk checks both before it signs the quote.
 - **The join with CoinGecko.** The check is matched by Solana mint address. The comparison runs on the desk before it signs, so a refused quote never reaches the chain. The program itself does not know about CoinGecko.
 
 ## Why Solana

@@ -2,7 +2,7 @@ import { api } from '../lib/api.js';
 import { esc } from '../lib/format.js';
 import { marketCards, summary } from '../lib/cg-guard.js';
 
-const STATE = { open: ['up', 'Open'], refused: ['down', 'Refused'], off: ['', 'Not checked'] };
+const STATE = { open: ['up', 'Passes'], refused: ['down', 'Refused'], off: ['', 'Not checked'] };
 const sum = document.getElementById('cgSum');
 const table = document.getElementById('cgTable');
 

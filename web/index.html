@@ -66,13 +66,13 @@
   <div class="cgl-body">
     <div>
       <h2 class="h2 rv" id="cgT">Checked against CoinGecko</h2>
-      <p class="lede rv">Before the desk signs a quote for a new position, it compares its price and its 30-day volatility with CoinGecko, and reads there how deep the Solana pools behind that price are. If something is off, or CoinGecko can't be read, it refuses. Closing is never blocked.</p>
+      <p class="lede rv">Before the desk signs a quote for a new position, it compares its price and its 30-day realized volatility with CoinGecko, and reads there how deep the Solana pools behind that price are. If something is off, or CoinGecko can't be read, it refuses. Closing is never blocked.</p>
       <a class="btn btn-dark cgl-go rv" href="/check">See every rule and number</a>
     </div>
     <div class="panel cgl-now rv">
       <p class="cgl-sum" id="cgSum" role="status">Reading the desk&#8230;</p>
       <table class="cgl-table" id="cgTable" hidden>
-        <thead><tr><th scope="col">Stock</th><th scope="col">Desk</th><th scope="col">CoinGecko</th><th scope="col">Gap</th><th scope="col">New positions</th></tr></thead>
+        <thead><tr><th scope="col">Stock</th><th scope="col">Desk</th><th scope="col">CoinGecko</th><th scope="col">Gap</th><th scope="col">Check</th></tr></thead>
         <tbody></tbody>
       </table>
       <a class="cgl-attr" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by Coingecko API</a>
