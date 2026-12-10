@@ -7,6 +7,9 @@
 <p align="center"><b>Perpetual capped-call options on tokenized US stocks, on Solana.</b><br>
 Post USDC margin, pay funding by the day, lose at most the margin. There is no price liquidation.</p>
 
+<p align="center"><b>Coingecko track entry (Perqon LT):</b> a price and volatility check against Coingecko before every new position.<br>
+<a href="https://perqon-lt.unitynodes.com/check">See it live</a> · <a href="#how-coingecko-api-is-used">How Coingecko API is used</a> · <a href="#how-solana-is-used">How Solana is used</a></p>
+
 <p align="center">
   <a href="https://perqon.unitynodes.com">Live demo</a> ·
   <a href="https://perqon.unitynodes.com/pitch">Pitch film</a> ·
