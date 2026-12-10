@@ -20,6 +20,8 @@ Post USDC margin, pay funding by the day, lose at most the margin. There is no p
 
 <p align="center"><i>Solana devnet, test tokens only. Not audited.</i></p>
 
+<p align="center"><i>The two films were made for the base desk, before the CoinGecko check existed, and play on its main site.</i></p>
+
 <table>
   <tr>
     <td width="50%"><a href="https://perqon.unitynodes.com/pitch"><img src="web/public/demo/pitch-poster.jpg" alt="Pitch film"></a></td>
