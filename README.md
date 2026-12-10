@@ -154,7 +154,7 @@ Both screenshots are live data read without an API key, which is why the page no
 
 Where to see it: the **Price check** page (`/check`) shows both references, the gaps, the venues and the age of every read; `GET /api/coingecko` returns the same as JSON; `cd server && npm run guard` prints it for all nine markets from live data.
 
-A separate instance of this branch runs at [perqon-lt.unitynodes.com](https://perqon-lt.unitynodes.com/check), apart from the main desk. The check is switched off there until it has a CoinGecko Pro key, so every market reads "Not checked".
+A separate instance of this branch runs at [perqon-lt.unitynodes.com](https://perqon-lt.unitynodes.com/check), apart from the main desk. The check is on there, with a Pro-plan key held only on the server, for the five markets that desk lists.
 
 Settings are in [`server/.env.example`](server/.env.example):
 
