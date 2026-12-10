@@ -16,6 +16,7 @@ import { initPerp } from './perpopt.ts';
 import { startPrices } from './prices.ts';
 import { startChain } from './risk.ts';
 import { startVol } from './vol.ts';
+import { cg, startCoingecko } from './coingecko.ts';
 import { Indexer } from './indexer.ts';
 import { Keeper } from './keeper.ts';
 import { signerFromKey } from './tx.ts';
@@ -72,6 +73,8 @@ async function main() {
   startPrices().catch((e) => warn(`prices: ${e.message}`));
   startChain().catch((e) => warn(`chain: ${e.message}`));
   startVol();
+  if (cg.mode === 'off') warn('CoinGecko guard off: set COINGECKO_PRO_API_KEY (or COINGECKO_DEMO_API_KEY) to turn it on');
+  startCoingecko().catch((e) => warn(`coingecko: ${e.message}`));
 
   let indexer: Indexer | null = null;
   if (INDEXER_DISABLED) warn('INDEXER_DISABLED=1: no event indexing, positions table and leaderboard stay as they are');

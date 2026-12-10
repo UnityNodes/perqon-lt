@@ -36,6 +36,12 @@ export const JUPITER_LEND_URL = (env.JUPITER_LEND_URL || 'https://api.jup.ag/len
 /** Optional. Without it api.jup.ag still answers, at a lower rate (measured 2026-12-03: 5 requests per 10 s on lend). */
 export const JUPITER_API_KEY = env.JUPITER_API_KEY || '';
 
+export const COINGECKO_PRO_API_KEY = env.COINGECKO_PRO_API_KEY || '';
+export const COINGECKO_DEMO_API_KEY = env.COINGECKO_DEMO_API_KEY || '';
+export const COINGECKO_GUARD = env.COINGECKO_GUARD || '';
+export const CG_MAX_DIVERGENCE_BPS = num(env.CG_MAX_DIVERGENCE_BPS, 150);
+export const CG_MAX_AGE_S = num(env.CG_MAX_AGE_S, 300);
+
 /** Comma-separated origins allowed by CORS; empty = any origin (`*`). */
 export const CORS_ORIGINS = (env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
 /** Header your proxy sets with the client address (e.g. cf-connecting-ip). Unset = socket address only. */

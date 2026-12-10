@@ -10,6 +10,7 @@ import { deskPrice, premiumRaw, type SpreadCtx } from './pricing.ts';
 import { sessionAt, expiriesUntil } from './calendar.ts';
 import { marketPrice, type Quoteable } from './prices.ts';
 import { ivFor, ivMissing, twoSided } from './vol.ts';
+import { cg } from './coingecko.ts';
 import { chainState, holdingReservations, liveReservations, poolLimits, limitBreach, reserve, getReservation, dropReservation, chainHealth, type ChainState, type Reservation } from './risk.ts';
 import {
   encodeQuote, ed25519IxData, findPosition, positionAccounts, feeOf, strikeUsdcOf, decodePosition, f64FromBits, ACTIONS, ZERO_PUBKEY, deskPausedText,
@@ -149,6 +150,7 @@ export function optionChain(q: { market?: string; expiry?: string | number; size
   const sizeTokens = Number(sizeRaw) / 1e8;
   const years = (expiry - t) / YEAR;
   const ctx = spreadCtx(p);
+  const guardReason = cg.blockReason(m, t);
   const quotable = ex.expiries.some((e) => e.ts === expiry);
   const feeBps = st?.config.feeBps ?? null;
   const oi = vitaOi(m.mint, expiry);
@@ -166,6 +168,7 @@ export function optionChain(q: { market?: string; expiry?: string | number; size
       const fee = feeBps !== null ? feeOf(bidPremium, feeBps) : null;
       let sellBlock: string | null = null, buyBlock: string | null = null;
       if (!p.ok) sellBlock = buyBlock = p.reason!;
+      else if (guardReason) sellBlock = buyBlock = guardReason;
       else if (!st) sellBlock = buyBlock = ex.source;
       else if (!quotable) sellBlock = buyBlock = 'This expiry is not quoted';
       else if (!mk?.acct?.enabled) sellBlock = buyBlock = 'This market is off for now.';
@@ -193,7 +196,7 @@ export function optionChain(q: { market?: string; expiry?: string | number; size
     sharePrice: p.usdPrice, tokenPrice: p.tokenPrice, multiplier: p.mult, priceAgeS: p.ageS,
     iv: iv.iv, ivBid: iv.ivBid, ivSource: iv.source, session: ctx.session, widenedForStaleness: ctx.stale, pricedOffClose: ctx.session === 'closed',
     feeBps, strikeStep: strikeStep(p.usdPrice), unit: 'bid/ask/mark per 1.00000000 raw token in USDC; strike per share',
-    status: p.ok ? null : p.reason, rows,
+    status: p.ok ? guardReason : p.reason, rows,
   };
 }
 
@@ -248,6 +251,7 @@ export async function firmQuote(req: QuoteReq) {
   const t = nowS();
   const p = marketPrice(m, t);
   if (!p.ok) throw new QuoteError(p.reason!, 503);
+  cg.assertOpen(m, t);
   const iv = ivFor(m);
   if (!iv) throw new Unavailable(`No volatility estimate for ${m.symbol}: ${ivMissing(m)}`);
 

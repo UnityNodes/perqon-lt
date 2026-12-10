@@ -7,6 +7,7 @@ import { QuoteError, Unavailable, PROGRAM_ID, QUOTE_TTL_S, findMarket, type Mark
 import { bs } from './pricing.ts';
 import { marketPrice } from './prices.ts';
 import { ivFor, ivMissing } from './vol.ts';
+import { cg } from './coingecko.ts';
 import { chainState } from './risk.ts';
 import {
   encodePerpQuote, perpEd25519IxData, perpEd25519Instruction, findPerpPosition, findPerpBook, decodePerpPosition, decodePerpBook,
@@ -78,6 +79,7 @@ export async function perpOpenQuote(req: { wallet?: string; market?: string; str
   if (!Number.isFinite(sizeTokens) || sizeTokens <= 0) throw new QuoteError('Pick a size');
   const sizeRaw = BigInt(Math.round(sizeTokens * 1e8));
 
+  cg.assertOpen(m, t);
   const pr = priceFor(m, K, t);
   if (Math.abs(K / pr.usdPrice - 1) > 0.5) throw new QuoteError('Strike is too far from the price');
   const strikePerToken = toRaw(pr.strikePt);

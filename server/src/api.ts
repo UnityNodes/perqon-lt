@@ -9,6 +9,7 @@ import type { DB } from './db.ts';
 import { toJson } from './db.ts';
 import { sessionAt, dayInfo, nextOpen } from './calendar.ts';
 import { marketPrice, jupPrice, mintState, priceHealth } from './prices.ts';
+import { cg } from './coingecko.ts';
 import { multiplierBlackout } from './mint.ts';
 import { volState } from './vol.ts';
 import { chainState, chainHealth, poolLimits, holdingReservations } from './risk.ts';
@@ -112,8 +113,11 @@ export function buildRoutes(ctx: ApiCtx) {
       spot: { enabled: swapEnabled(), keyed: jupiterKeyed() },
       faucet: faucet.status(),
       vol: volState(),
+      coingecko: { mode: cg.mode, plan: cg.plan, error: cg.snapshot().error },
     };
   });
+
+  route('GET', '/api/coingecko', () => cg.snapshot());
 
   route('GET', '/api/config', async () => {
     const st = chainState(60);
@@ -163,6 +167,7 @@ export function buildRoutes(ctx: ApiCtx) {
       const ms = mintState(m.mint);
       const p = marketPrice(m, t);
       const bo = ms ? multiplierBlackout(ms.info, t) : null;
+      const guardReason = cg.blockReason(m, t);
       return {
         symbol: m.symbol, ticker: m.ticker, name: m.name, mint: m.mint,
         xstockPrice: jp?.p.usdPrice ?? null, stockPrice: jp?.p.stockData?.price ?? null, stockPriceUpdatedAt: jp?.p.stockData?.updatedAt ?? null,
@@ -171,7 +176,7 @@ export function buildRoutes(ctx: ApiCtx) {
         nextMultiplier: ms?.info.scaled ? { value: ms.info.scaled.newMultiplier, effectiveAt: ms.info.scaled.newMultiplierEffectiveTs } : null,
         tokenPrice: Number.isFinite(p.tokenPrice) ? p.tokenPrice : null,
         paused: ms?.info.paused ?? null, transferHook: ms ? ms.info.hookProgram : null, multiplierBlackout: bo?.blackout ?? null, blackoutResumesAt: bo?.resumesAt ?? null,
-        options: m.options ? { listed: true, enabledOnChain: st ? !!st.markets[m.mint]?.acct?.enabled : null, quoting: p.ok && !!st && !!st.markets[m.mint]?.acct?.enabled && !st.config.deskPaused, reason: p.ok ? null : p.reason } : { listed: false },
+        options: m.options ? { listed: true, enabledOnChain: st ? !!st.markets[m.mint]?.acct?.enabled : null, quoting: p.ok && !guardReason && !!st && !!st.markets[m.mint]?.acct?.enabled && !st.config.deskPaused, reason: p.ok ? guardReason : p.reason } : { listed: false },
         perps: perps ? perps.has(m.ticker) : null, perpsError,
         spot: swapEnabled(),
       };

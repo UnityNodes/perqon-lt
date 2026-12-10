@@ -10,9 +10,11 @@
     "dev": "tsx watch src/index.ts",
     "test": "tsx --test src/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "preflight": "tsx src/preflight.ts"
+    "preflight": "tsx src/preflight.ts",
+    "guard": "tsx src/guard-check.ts"
   },
   "dependencies": {
+    "@coingecko/coingecko-typescript": "9.1.0",
     "@noble/ed25519": "3.2.0",
     "@solana/kit": "8.6.0"
   },
