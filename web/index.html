@@ -38,6 +38,7 @@
     <h1 id="h1">A stock perp option that<br>won't liquidate on <span class="acc">price</span></h1>
     <p class="sub">Long with leverage, no expiry, on tokenized stocks.</p>
     <div class="cta"><a class="btn btn-acc" href="/perpetual">Trade the perp option</a><a class="cta-alt" href="/earn">or earn on your stocks</a></div>
+    <p class="hero-cg"><a href="#check">Quotes for new positions are checked against CoinGecko</a></p>
     <dl class="hero-stats" id="heroStats" aria-label="Live from the desk">
       <div><dt>NVDA, live</dt><dd id="hsPrice" class="num">&#8230;</dd></div>
       <div><dt>Leverage, no expiry</dt><dd class="num">up to 10&times;</dd></div>
@@ -58,6 +59,24 @@
       <li class="rv"><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10"/><path d="M9.5 3.5h5"/><path d="M12 3.5v3"/></svg></span><h3>Firm quotes</h3><p>Every price is signed by the desk and holds for 45 seconds.</p></li>
       <li class="rv"><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="12" cy="12" r="3.2"/><path d="M12 8.6v1.2M12 14.2v1.2M8.6 12h1.2M14.2 12h1.2"/></svg></span><h3>A vault per position</h3><p>Every position has its own vault on Solana, and one USDC pool is the other side.</p></li>
     </ul>
+  </div>
+</section>
+
+<section class="sc wrap cgl" id="check" data-shape="7" data-side="0" aria-labelledby="cgT">
+  <div class="cgl-body">
+    <div>
+      <h2 class="h2 rv" id="cgT">Checked against CoinGecko</h2>
+      <p class="lede rv">Before the desk signs a quote for a new position, it compares its price and its 30-day volatility with CoinGecko. If they disagree, or CoinGecko can't be read, it refuses. Closing is never blocked.</p>
+      <a class="btn btn-dark cgl-go rv" href="/check">See every rule and number</a>
+    </div>
+    <div class="panel cgl-now rv">
+      <p class="cgl-sum" id="cgSum" role="status">Reading the desk&#8230;</p>
+      <table class="cgl-table" id="cgTable" hidden>
+        <thead><tr><th scope="col">Stock</th><th scope="col">Desk</th><th scope="col">CoinGecko</th><th scope="col">Gap</th><th scope="col">New positions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <a class="cgl-attr" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by Coingecko API</a>
+    </div>
   </div>
 </section>
 
@@ -189,7 +208,7 @@
 <footer>
   <div class="wrap foot">
     <a class="brand" href="/" aria-label="Perqon home"><img src="/logo-128.png" alt="" width="28" height="28">Perqon</a>
-    <div class="links"><a href="/docs">Docs</a><a href="/desk">Transparency</a><a id="progLink" href="/desk" rel="noopener">Program</a><a href="/docs#risks">Risks</a></div>
+    <div class="links"><a href="/docs">Docs</a><a href="/desk">Transparency</a><a href="/check">Price check</a><a id="progLink" href="/desk" rel="noopener">Program</a><a href="/docs#risks">Risks</a></div>
     <p class="copy">&copy; 2026 Perqon</p>
   </div>
 </footer>

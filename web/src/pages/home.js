@@ -3,6 +3,7 @@
 // desk does not answer, a section says so and shows no prices: nothing on this page is sample data.
 import '../wash.css';
 import '../home.css';
+import './home-check.js';
 import { api } from '../lib/api.js';
 import { API_URL, RPC_URL, PROGRAM_ID, txUrl, accountUrl } from '../lib/env.js';
 import { initFavicon, setFaviconSession } from '../lib/favicon.js';
