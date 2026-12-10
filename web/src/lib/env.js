@@ -12,6 +12,14 @@ export function networkOf(E = {}) {
     : 'mainnet';
 }
 
+export function brandOf(E = {}) {
+  return String(E.VITE_BRAND || '').trim() || 'Perqon';
+}
+
+export function rebrand(html, brand) {
+  return html.replace(/\bPerqon\b/g, () => brand);
+}
+
 /** Every deployment setting, computed from a Vite env object. Pure: the tests call it with any env. */
 export function resolveEnv(E = {}) {
   const network = networkOf(E);
@@ -19,6 +27,7 @@ export function resolveEnv(E = {}) {
   const cluster = devnet ? '?cluster=devnet' : '';
   return {
     network,
+    brand: brandOf(E),
     /** Origin of the desk server (scheme and host, no path). Paths start with /api. */
     apiUrl: String(E.VITE_API_URL || '').replace(/\/+$/, ''),
     /** The public RPC endpoint is rate limited; set VITE_RPC_URL to your own key. */
@@ -37,6 +46,7 @@ export function resolveEnv(E = {}) {
 const R = resolveEnv(import.meta.env || {});
 
 export const NETWORK = R.network;
+export const BRAND = R.brand;
 export const API_URL = R.apiUrl;
 export const RPC_URL = R.rpcUrl;
 export const PROGRAM_ID = R.programId;

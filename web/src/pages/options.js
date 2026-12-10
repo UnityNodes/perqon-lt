@@ -13,7 +13,7 @@ import { calendarLink } from '../lib/ics.js';
 import { $, $$ } from '../lib/ui.js';
 import { usdc, price, strike as fmtStrike, tokens, left, dateET, timeET, sameDayET, now, esc, fromRaw, toRaw, short, etKyiv, volPct, MINUS } from '../lib/format.js';
 import { ACTION, tokenAta, usdcAta, pdas } from '../lib/tx.js';
-import { accountUrl, NETWORK } from '../lib/env.js';
+import { accountUrl, BRAND, NETWORK } from '../lib/env.js';
 import { onBalances } from '../lib/faucet.js';
 
 mountShell();
@@ -257,7 +257,7 @@ function renderChart() {
 
 function render() {
   $('#optTitle').textContent = `Options on ${sym()}`;
-  document.title = `${sym()} options | Perqon`;
+  document.title = `${sym()} options | ${BRAND}`;
   const c = shell.core;
   $('#pageNote').innerHTML = c && !c.deployed ? `<div class="banner"><span>Not live on ${NETWORK} yet.</span></div>` : '';
   renderExpiries();

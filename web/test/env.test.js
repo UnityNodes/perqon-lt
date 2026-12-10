@@ -4,12 +4,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as env from '../src/lib/env.js';
-import { resolveEnv, networkOf } from '../src/lib/env.js';
+import { resolveEnv, networkOf, brandOf, rebrand } from '../src/lib/env.js';
 import * as tx from '../src/lib/tx.js';
 import { shellStart, shellEnd } from '../src/lib/shell-html.js';
 
 const MAINNET_USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const TEST_USDC = 'TestUsdc1111111111111111111111111111111111';
+
+test('brand is Perqon unless VITE_BRAND names another one', () => {
+  assert.equal(brandOf({}), 'Perqon');
+  assert.equal(brandOf({ VITE_BRAND: '  ' }), 'Perqon');
+  assert.equal(brandOf({ VITE_BRAND: ' Perqon LT ' }), 'Perqon LT');
+  assert.equal(resolveEnv({ VITE_BRAND: 'Perqon LT' }).brand, 'Perqon LT');
+});
+
+test('rebrand renames the visible name and leaves addresses alone', () => {
+  const html = '<title>Desk | Perqon</title><a aria-label="Perqon home" href="https://perqon.unitynodes.com">Perqon</a>';
+  assert.equal(rebrand(html, 'Perqon'), html);
+  assert.equal(
+    rebrand(html, 'Perqon LT'),
+    '<title>Desk | Perqon LT</title><a aria-label="Perqon LT home" href="https://perqon.unitynodes.com">Perqon LT</a>',
+  );
+  assert.ok(rebrand(shellStart('earn'), 'Perqon LT').includes('<span>Perqon LT</span>'));
+});
 
 test('no env: every value is the mainnet default', () => {
   const r = resolveEnv({});

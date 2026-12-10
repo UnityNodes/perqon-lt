@@ -12,7 +12,7 @@ import { calendarLink } from '../lib/ics.js';
 import { $, $$, rollText } from '../lib/ui.js';
 import { usdc, price, strike as fmtStrike, tokens, pct, left, dateET, timeET, dateTimeET, sameDayET, now, esc, fromRaw, toRaw, short, etKyiv, multNote } from '../lib/format.js';
 import { ACTION, tokenAta, usdcAta, pdas, PROGRAMS, quoteFee } from '../lib/tx.js';
-import { accountUrl, NETWORK } from '../lib/env.js';
+import { accountUrl, BRAND, NETWORK } from '../lib/env.js';
 import { claimTestTokens, onBalances } from '../lib/faucet.js';
 
 mountShell();
@@ -135,7 +135,7 @@ function renderHead() {
   $('#kcCall').textContent = `Earn on your ${sym()}`;
   $('#kcPut').textContent = `Get paid to buy ${sym()} lower`;
   $('#earnSub').textContent = '';
-  document.title = `${st.kind === 'call' ? 'Covered call' : 'Cash-secured put'} on ${sym()} | Perqon`;
+  document.title = `${st.kind === 'call' ? 'Covered call' : 'Cash-secured put'} on ${sym()} | ${BRAND}`;
 }
 
 function renderNote() {

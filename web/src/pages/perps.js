@@ -18,7 +18,7 @@ import { ensureRisk } from '../lib/risk.js';
 import { $, $$, txToast, toast } from '../lib/ui.js';
 import { usdc, price, pct, tokens, dateTimeET, esc } from '../lib/format.js';
 import { readMarket, loadAccount, renderList, accountText, BUILDER_OFF, INVITE_ONLY, fundingText, ordersOffReason } from '../lib/perps.js';
-import { NETWORK } from '../lib/env.js';
+import { BRAND, NETWORK } from '../lib/env.js';
 import * as PX from '../lib/perps-ix.js';
 import * as COLL from '../lib/perps-collateral.js';
 
@@ -93,7 +93,7 @@ function selectSymbol(sym, first = false) {
   history.replaceState(null, '', u);
   renderSymbols();
   $('#chTitle').textContent = `${sym} perp`;
-  document.title = `${sym} perps | Perqon`;
+  document.title = `${sym} perps | ${BRAND}`;
   chart.setSymbol(sym);
   renderStats();
   loadMarket();
