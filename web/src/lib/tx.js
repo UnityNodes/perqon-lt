@@ -20,7 +20,7 @@ import {
   getTransactionDecoder,
   getSignatureFromTransaction,
 } from '@solana/kit';
-import { PROGRAM_ID, USDC_MINT } from './env.js';
+import { PROGRAM_ID, USDC_MINT, NETWORK } from './env.js';
 import * as rpc from './rpc.js';
 
 /* ------------------------------------------------------------------ constants */
@@ -761,6 +761,9 @@ export function customCodeFromText(text) {
   return m ? parseInt(m[1], 16) : null;
 }
 
+export const solMessage = (network = NETWORK) =>
+  `Your wallet needs a little SOL for the network fee.${network === 'devnet' ? ' Get free devnet SOL at faucet.solana.com.' : ''}`;
+
 /**
  * Turns a transaction error (simulation `err`, preflight error data, or confirmed status err)
  * into one sentence. `layout` says where the Vita and Ed25519 instructions sit.
@@ -769,7 +772,7 @@ export function explainTxError(err, { logs = [], ticker, vitaIndex = -1, edIndex
   if (err == null) return null;
   if (typeof err === 'string') {
     if (err === 'BlockhashNotFound') return 'The network moved on before this landed. Try again.';
-    if (err === 'AccountNotFound') return 'Your wallet needs a little SOL for the network fee.';
+    if (err === 'AccountNotFound' || err === 'InvalidAccountForFee') return solMessage();
     if (err === 'InsufficientFundsForFee') return 'Not enough SOL for the network fee.';
     if (err === 'InsufficientFundsForRent') return 'Not enough SOL to open the accounts this needs.';
     if (err === 'AlreadyProcessed') return 'This transaction was already sent.';

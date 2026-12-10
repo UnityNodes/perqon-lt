@@ -114,7 +114,7 @@ xStocks are Token-2022 tokens with live issuer controls (layout checked on the m
 | Real settle, 92 s later | [`3b7CmNs7...GuGyy7`](https://explorer.solana.com/tx/3b7CmNs7VSZyrNvdxZLg3MTRNF9r5psoKELP7aJdPr22BqBCVqHR1GCNjW19K7h7pZpJgfjeCbqPZ3JG32SuGyy7?cluster=devnet): funding charged 0.000001 USDC, position closed, margin returned |
 | Program tests | 34, native Rust, [LiteSVM](https://github.com/LiteSVM/litesvm) against mainnet Token-2022 fixtures. They also pass against the bytes of the binary on chain |
 | Server tests | 168 (`cd server && npm test`) |
-| Web tests | 110 (`cd web && npm test`) |
+| Web tests | 111 (`cd web && npm test`) |
 
 Every perpetual position is also listed on the [technical page](https://perqon.unitynodes.com/tech), read live from the desk.
 

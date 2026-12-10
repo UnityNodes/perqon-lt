@@ -421,3 +421,10 @@ test('perpTradeInstructions: create-USDC-ata, Ed25519 (msg 194), then the Vita i
   assert.equal(Array.from(instructions[2].data)[0], 21);
   assert.equal(vitaIndex, 2);
 });
+
+test('a wallet without SOL is told what is missing, and on devnet where to get it', () => {
+  const plain = 'Your wallet needs a little SOL for the network fee.';
+  assert.equal(tx.explainTxError('InvalidAccountForFee'), plain);
+  assert.equal(tx.solMessage('mainnet'), plain);
+  assert.equal(tx.solMessage('devnet'), `${plain} Get free devnet SOL at faucet.solana.com.`);
+});
