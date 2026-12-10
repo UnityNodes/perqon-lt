@@ -111,7 +111,7 @@ xStocks are Token-2022 tokens with live issuer controls (layout checked on the m
 | Real settle, 92 s later | [`3b7CmNs7...GuGyy7`](https://explorer.solana.com/tx/3b7CmNs7VSZyrNvdxZLg3MTRNF9r5psoKELP7aJdPr22BqBCVqHR1GCNjW19K7h7pZpJgfjeCbqPZ3JG32SuGyy7?cluster=devnet): funding charged 0.000001 USDC, position closed, margin returned |
 | Program tests | 34, native Rust, [LiteSVM](https://github.com/LiteSVM/litesvm) against mainnet Token-2022 fixtures. They also pass against the bytes of the binary on chain |
 | Server tests | 161 (`cd server && npm test`) |
-| Web tests | 106 (`cd web && npm test`) |
+| Web tests | 107 (`cd web && npm test`) |
 
 Every perpetual position is also listed on the [technical page](https://perqon.unitynodes.com/tech), read live from the desk.
 
@@ -145,6 +145,12 @@ A new position is refused, with the reason shown to the user, when:
 | Exchanges diverged | The desk price is more than 1.50% from the exchange median |
 
 Closing, settling and funding are never blocked. A market with no usable exchange ticker is judged on the aggregated price alone, and the page says so.
+
+![Price check page: desk price, CoinGecko price and exchange median for each xStock](docs/img/check-desktop.png)
+
+<img src="docs/img/check-mobile-refused.png" width="320" alt="A refused market with its reason, on a phone">
+
+Both screenshots are live data read without an API key, which is why the page notes the rate limit.
 
 Where to see it: the **Price check** page (`/check`) shows both references, the gaps, the venues and the age of every read; `GET /api/coingecko` returns the same as JSON; `cd server && npm run guard` prints it for all nine markets from live data.
 

@@ -6,7 +6,7 @@ import { mountShell } from '../lib/shell.js';
 import { api } from '../lib/api.js';
 import { $ } from '../lib/ui.js';
 import { esc } from '../lib/format.js';
-import { marketCards, summary } from '../lib/cg-guard.js';
+import { marketCards, summary, errorNote } from '../lib/cg-guard.js';
 
 mountShell();
 
@@ -46,7 +46,7 @@ function render() {
   const now = Math.floor(Date.now() / 1000);
   $('#cgStatus').innerHTML = `<strong>${esc(summary(s))}</strong>
     <a class="link" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">${esc(s.attribution)}</a>
-    ${s.error ? `<span class="meta">Last read error: ${esc(s.error)}</span>` : ''}
+    ${s.error ? `<span class="meta">${esc(errorNote(s.error))}</span>` : ''}
     ${state.error ? `<span class="meta">${esc(state.error)} Showing the last answer.</span>` : ''}`;
   $('#cgGrid').innerHTML = marketCards(s, now).map(card).join('');
   $('#cgRules').innerHTML = rules(s).map((r) => `<li>${esc(r)}</li>`).join('');

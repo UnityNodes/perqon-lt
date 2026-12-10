@@ -12,3 +12,13 @@
 .cg-how { margin-bottom: 40px; }
 .cg-how li { max-width: 72ch; }
 #cgSources code { font-size: 12px; overflow-wrap: anywhere; }
+
+@media (min-width: 900px) {
+  .cg-grid { grid-template-columns: minmax(0, 1fr); }
+  .cg-card { grid-template-columns: 110px minmax(0, 1fr); gap: 8px 24px; padding: 14px 20px; }
+  .cg-card header { grid-row: span 2; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; }
+  .cg-card dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2.4fr); gap: 32px; }
+  .cg-ref { padding: 0; border-bottom: 0; }
+  .cg-ref dd { justify-content: flex-start; }
+  .cg-reason { grid-column: 2; }
+}

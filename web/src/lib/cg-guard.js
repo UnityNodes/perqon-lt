@@ -23,6 +23,11 @@ export function marketCards(snap, nowS) {
   });
 }
 
+export function errorNote(error) {
+  if (!error) return null;
+  return error.includes('429') ? 'CoinGecko is rate limiting this desk.' : 'The last CoinGecko read failed.';
+}
+
 export function summary(snap) {
   if (snap.mode === 'off') return 'The CoinGecko check is off on this server.';
   const open = snap.markets.filter((m) => m.verdict.ok).length;

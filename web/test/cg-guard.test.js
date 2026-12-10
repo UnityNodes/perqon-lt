@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { marketCards, summary } from '../src/lib/cg-guard.js';
+import { marketCards, summary, errorNote } from '../src/lib/cg-guard.js';
 
 const NOW = 1_796_900_000;
 
@@ -43,4 +43,11 @@ test('the summary counts the markets that can open', () => {
   const refused = market({ verdict: { ok: false, code: 'stale', reason: 'x', aggregate: null, cex: null } });
   assert.equal(summary(snapshot([market(), refused])), '1 of 2 markets can open a new position.');
   assert.equal(summary(snapshot([market()], { mode: 'off' })), 'The CoinGecko check is off on this server.');
+});
+
+test('a failed read is one plain sentence, never the raw upstream body', () => {
+  assert.equal(errorNote('429 {"status":{"error_code":429}}'), 'CoinGecko is rate limiting this desk.');
+  assert.equal(errorNote('Request timed out.'), 'The last CoinGecko read failed.');
+  assert.equal(errorNote('no coin for mint of QQQx'), 'The last CoinGecko read failed.');
+  assert.equal(errorNote(null), null);
 });
