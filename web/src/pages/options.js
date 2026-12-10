@@ -16,6 +16,7 @@ import { ACTION, tokenAta, usdcAta, pdas } from '../lib/tx.js';
 import { accountUrl, BRAND, NETWORK } from '../lib/env.js';
 import { onBalances } from '../lib/faucet.js';
 import '../lib/cg-line.js';
+import { shortReason } from '../lib/cg-guard.js';
 
 mountShell();
 $('#chainWrap')?.addEventListener('scroll', () => $('#chainHint')?.classList.add('seen'), { once: true, passive: true });
@@ -94,7 +95,7 @@ function block() {
   if (st.expiries && !st.expiries.length) return 'No expiries open';
   if (st.chainErr || !st.chain) return 'Quotes unavailable';
   if (!leg() || leg().ask == null) return 'Pick an ask in the chain';
-  if (!leg().buy.ok) return leg().buy.reason || 'The desk is not selling this strike';
+  if (!leg().buy.ok) return shortReason(leg().buy.reason, 'New positions are off') || 'The desk is not selling this strike';
   if (st.exp && tenorS() != null && now() >= st.exp - tenorS()) return 'Too close to expiry';
   if (sizeError()) return 'Check the size';
   return null;

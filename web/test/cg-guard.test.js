@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { marketCards, summary, errorNote, ticketLine } from '../src/lib/cg-guard.js';
+import { marketCards, summary, errorNote, ticketLine, shortReason, isRefusal } from '../src/lib/cg-guard.js';
 
 const NOW = 1_796_900_000;
 
@@ -86,4 +86,16 @@ test('the volatility the desk sells and buys at is shown apart from the one it c
   const verdict = { ...market().verdict, vol: { desk: 0.38, cg: 0.39, gapPct: 2.6 } };
   assert.deepEqual(marketCards(snapshot([market({ verdict, deskIv: { ask: 0.55, bid: 0.3 } })]), NOW)[0].iv, { sells: '55.0%', buys: '30.0%' });
   assert.equal(marketCards(snapshot([market({ verdict })]), NOW)[0].iv, null);
+});
+
+test('a CoinGecko refusal gets a short label where the full reason would not fit, other reasons stay as they are', () => {
+  assert.equal(shortReason('CoinGecko check: the Solana pools of NVDAx are too thin. New positions are off.', 'New positions are off'), 'New positions are off');
+  assert.equal(shortReason('Calls on NVDAx are sold out for this epoch.', 'New positions are off'), 'Calls on NVDAx are sold out for this epoch.');
+  assert.equal(shortReason(null, 'New positions are off'), null);
+});
+
+test('only a reason from the CoinGecko check counts as its refusal', () => {
+  assert.equal(isRefusal('CoinGecko check: no data. New positions are off.'), true);
+  assert.equal(isRefusal('The price feed is late.'), false);
+  assert.equal(isRefusal(undefined), false);
 });

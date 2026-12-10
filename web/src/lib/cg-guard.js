@@ -51,3 +51,7 @@ export function ticketLine(snap, symbol) {
   ];
   return { ok, text: parts.filter(Boolean).join(', ') };
 }
+
+export const isRefusal = (reason) => !!reason?.startsWith('CoinGecko check:');
+
+export const shortReason = (reason, short) => (isRefusal(reason) ? short : reason);

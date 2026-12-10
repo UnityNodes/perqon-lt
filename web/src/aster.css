@@ -820,3 +820,8 @@ table.chain td.chain-empty {
     display: none;
   }
 }
+
+.seg[data-thumb] button[aria-pressed='true'],
+.seg[data-thumb] button[aria-checked='true'] {
+  color: var(--ink);
+}

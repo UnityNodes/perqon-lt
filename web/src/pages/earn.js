@@ -15,6 +15,7 @@ import { ACTION, tokenAta, usdcAta, pdas, PROGRAMS, quoteFee } from '../lib/tx.j
 import { accountUrl, BRAND, NETWORK } from '../lib/env.js';
 import { claimTestTokens, onBalances } from '../lib/faucet.js';
 import '../lib/cg-line.js';
+import { shortReason } from '../lib/cg-guard.js';
 
 mountShell();
 
@@ -123,7 +124,7 @@ function block() {
   if (m().opt.enabledOnChain === false) return `${sym()} options are off on chain`;
   if (st.chainErr || !st.chain) return 'Quotes unavailable';
   if (!cur()) return 'Pick a strike';
-  if (!cur().leg.sell.ok) return cur().leg.sell.reason || 'The desk is not buying this strike';
+  if (!cur().leg.sell.ok) return shortReason(cur().leg.sell.reason, 'New positions are off') || 'The desk is not buying this strike';
   if (sizeError()) return 'Check the size';
   if (dailyLimitError()) return 'Daily limit reached';
   return null;
@@ -250,7 +251,7 @@ function renderStrikes() {
       const why = x.leg.sell.reason || 'The desk is not buying this strike.';
       return `<button type="button" class="chip${off ? ' chip-off' : ''}" data-k="${x.K}" aria-pressed="${x.K === st.K}" ${off ? `disabled title="${esc(why)}"` : ''}>
         <span class="top"><span>${fmtStrike(x.K)}</span><span class="sub">${pct(d)}</span></span>
-        <span class="prem${off ? ' why' : ' num'}">${off ? esc(why) : r == null ? 'No price' : usdc(r, 'down')}</span></button>`;
+        <span class="prem${off ? ' why' : ' num'}">${off ? esc(shortReason(why, 'Off: price check')) : r == null ? 'No price' : usdc(r, 'down')}</span></button>`;
     })
     .join('');
   const parts = [];
