@@ -318,6 +318,7 @@ export const api = {
   member: (wallet) => call(`/api/member/${enc(wallet)}`),
   epochs: async () => arr(await call('/api/epochs'), 'epochs'),
   desk: () => call('/api/desk'),
+  coingecko: () => call('/api/coingecko'),
   receipts: async () => arr(await call('/api/receipts'), 'receipts'),
   kamino: () => call('/api/facts/kamino'),
   ack: (wallet) => call(`/api/ack/${enc(wallet)}`),

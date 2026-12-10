@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { marketCards, summary } from '../src/lib/cg-guard.js';
+
+const NOW = 1_796_900_000;
+
+const market = (over = {}) => ({
+  symbol: 'NVDAx', coinId: 'nvidia-xstock', deskUsd: 127.58, priceFetchedAt: NOW - 12, tickersFetchedAt: NOW - 95,
+  verdict: { ok: true, code: 'ok', reason: null, aggregate: { usd: 127.76, bps: 14, ageS: 30 }, cex: { usd: 127.71, bps: 10, venues: ['Bybit', 'Kraken'] } },
+  ...over,
+});
+const snapshot = (markets, over = {}) => ({ mode: 'required', at: NOW, markets, ...over });
+
+test('a market that agrees shows both references with their gaps and read ages', () => {
+  const [c] = marketCards(snapshot([market()]), NOW);
+  assert.equal(c.state, 'open');
+  assert.equal(c.desk, '$127.58');
+  assert.deepEqual(c.aggregate, { price: '$127.76', gap: '0.14%', read: '12 s ago' });
+  assert.deepEqual(c.exchanges, { price: '$127.71', gap: '0.10%', venues: 'Bybit, Kraken', read: '1 min ago' });
+});
+
+test('a refused market carries the reason', () => {
+  const [c] = marketCards(snapshot([market({ verdict: { ok: false, code: 'diverged', reason: 'CoinGecko check: too far.', aggregate: null, cex: null } })]), NOW);
+  assert.equal(c.state, 'refused');
+  assert.equal(c.reason, 'CoinGecko check: too far.');
+  assert.equal(c.aggregate, null);
+});
+
+test('no usable exchange ticker is said plainly, and unread is not the same as none', () => {
+  const none = market({ verdict: { ok: true, code: 'ok', reason: null, aggregate: { usd: 452, bps: 1, ageS: 10 }, cex: null } });
+  assert.equal(marketCards(snapshot([none]), NOW)[0].noExchanges, 'No exchange ticker is fresh and liquid enough.');
+  const unread = { ...none, tickersFetchedAt: null };
+  assert.equal(marketCards(snapshot([unread]), NOW)[0].noExchanges, 'Exchange tickers are not read yet.');
+});
+
+test('with the check off no market claims to be checked', () => {
+  const [c] = marketCards(snapshot([market()], { mode: 'off' }), NOW);
+  assert.equal(c.state, 'off');
+  assert.equal(c.reason, null);
+});
+
+test('the summary counts the markets that can open', () => {
+  const refused = market({ verdict: { ok: false, code: 'stale', reason: 'x', aggregate: null, cex: null } });
+  assert.equal(summary(snapshot([market(), refused])), '1 of 2 markets can open a new position.');
+  assert.equal(summary(snapshot([market()], { mode: 'off' })), 'The CoinGecko check is off on this server.');
+});

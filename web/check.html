@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.dataset.theme='dark'</script>
+<meta name="color-scheme" content="dark">
+<style>html{background:#060509;color-scheme:dark}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Price check | Perqon</title>
+<meta name="description" content="Before Perqon opens a position, its price for a tokenized stock has to agree with CoinGecko. Live, per market, with the reason for every refusal.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Perqon">
+<meta property="og:title" content="Price check | Perqon">
+<meta property="og:description" content="Live comparison of the desk price with CoinGecko for tokenized stocks on Solana.">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#060509">
+<link rel="icon" href="/logo-128.png" type="image/png">
+<link rel="preload" href="/fonts/Switzer-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+</head>
+<body>
+<!-- shell-start:check -->
+<main id="main" tabindex="-1">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Price check</h1>
+      <p class="page-sub">A new position opens only if the desk price agrees with CoinGecko. Closing is never blocked.</p>
+    </div>
+  </div>
+
+  <div class="cg-status" id="cgStatus" role="status"><span class="meta">Reading the desk...</span></div>
+  <div class="cg-grid" id="cgGrid"></div>
+
+  <section class="cg-how" aria-labelledby="howTitle">
+    <h2 id="howTitle" class="section-title">What has to hold</h2>
+    <ul class="kink-list" id="cgRules"></ul>
+  </section>
+
+  <section class="cg-how" aria-labelledby="srcTitle">
+    <h2 id="srcTitle" class="section-title">Where the numbers come from</h2>
+    <div class="panel"><dl class="kv" id="cgSources"></dl></div>
+  </section>
+</main>
+<!-- shell-end:check -->
+<script type="module" src="/src/pages/check.js"></script>
+</body>
+</html>

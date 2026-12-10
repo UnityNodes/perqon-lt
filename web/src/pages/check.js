@@ -1,0 +1,71 @@
+import '../tokens.css';
+import '../components.css';
+import '../app.css';
+import '../check.css';
+import { mountShell } from '../lib/shell.js';
+import { api } from '../lib/api.js';
+import { $ } from '../lib/ui.js';
+import { esc } from '../lib/format.js';
+import { marketCards, summary } from '../lib/cg-guard.js';
+
+mountShell();
+
+const PILL = { open: ['pos', 'Can open'], refused: ['warn', 'Refused'], off: ['', 'Not checked'] };
+const state = { snap: null, error: null };
+
+const side = (label, ref, empty) => `<div class="cg-ref">
+  <dt>${label}</dt>
+  <dd>${ref ? `<b class="num">${ref.price}</b> <span class="meta num">gap ${ref.gap}</span>` : `<span class="meta">${esc(empty)}</span>`}</dd>
+  ${ref ? `<dd class="meta cg-when">${ref.venues ? `${esc(ref.venues)}, ` : ''}read ${ref.read}</dd>` : ''}
+</div>`;
+
+const card = (c) => `<article class="panel cg-card">
+  <header><h2>${esc(c.symbol)}</h2><span class="pill ${PILL[c.state][0]}">${PILL[c.state][1]}</span></header>
+  <dl>
+    <div class="cg-ref"><dt>Desk (Jupiter)</dt><dd><b class="num">${c.desk}</b></dd></div>
+    ${side('CoinGecko', c.aggregate, 'No price yet.')}
+    ${side('Exchanges, median', c.exchanges, c.noExchanges)}
+  </dl>
+  ${c.reason ? `<p class="cg-reason">${esc(c.reason)}</p>` : ''}
+</article>`;
+
+const rules = (s) => [
+  `The CoinGecko price is no older than ${s.limits.maxAgeS} seconds.`,
+  `The desk price is within ${(s.limits.maxDivergenceBps / 100).toFixed(2)}% of the CoinGecko price.`,
+  `The CoinGecko price is mostly decided by the same Solana pools Jupiter routes through, so the desk price is also compared with the median of centralized exchange tickers, within the same limit.`,
+  `Exchange tickers count only if they traded in the last ${Math.round(s.limits.maxCexAgeS / 60)} minutes, with at least $${s.limits.minCexVolumeUsd.toLocaleString('en-US')} of daily volume. A market with none is judged on the CoinGecko price alone.`,
+  `If either source has not been read, the open is refused. Closing, settling and funding are not checked.`,
+];
+
+function render() {
+  const s = state.snap;
+  if (!s) {
+    $('#cgStatus').innerHTML = `<span class="meta">${esc(state.error || 'Reading the desk...')}</span>`;
+    return;
+  }
+  const now = Math.floor(Date.now() / 1000);
+  $('#cgStatus').innerHTML = `<strong>${esc(summary(s))}</strong>
+    <a class="link" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">${esc(s.attribution)}</a>
+    ${s.error ? `<span class="meta">Last read error: ${esc(s.error)}</span>` : ''}
+    ${state.error ? `<span class="meta">${esc(state.error)} Showing the last answer.</span>` : ''}`;
+  $('#cgGrid').innerHTML = marketCards(s, now).map(card).join('');
+  $('#cgRules').innerHTML = rules(s).map((r) => `<li>${esc(r)}</li>`).join('');
+  $('#cgSources').innerHTML = [
+    ['Coin ids, matched by mint address', s.endpoints.coin],
+    ['CoinGecko price and its update time', s.endpoints.price],
+    ['Exchange tickers', s.endpoints.tickers],
+  ].map(([k, v]) => `<div><dt>${k}</dt><dd><code class="mono">${esc(v)}</code></dd></div>`).join('');
+}
+
+async function load() {
+  try {
+    state.snap = await api.coingecko();
+    state.error = null;
+  } catch (e) {
+    state.error = e.message;
+  }
+  render();
+}
+
+load();
+setInterval(() => document.visibilityState === 'visible' && load(), 15000);

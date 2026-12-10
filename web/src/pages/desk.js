@@ -14,6 +14,7 @@ import { accountUrl, txUrl, API_URL, NETWORK } from '../lib/env.js';
 import { getAddressDecoder } from '@solana/kit';
 import * as W from '../lib/wallet.js';
 import { renderAdmin } from './desk-admin.js';
+import { summary } from '../lib/cg-guard.js';
 
 mountShell();
 // the static copy in desk.html says "mainnet"; a devnet build names its own network
@@ -25,7 +26,7 @@ if (NETWORK === 'devnet') {
 }
 
 const addrDec = getAddressDecoder();
-const st = { core: null, coreErr: false, markets: null, inventory: new Map(), epochs: null, upgrade: null, desk: null, deskErr: false, epochApi: null, receipts: null, receiptsErr: false, poolVault: null };
+const st = { core: null, coreErr: false, markets: null, inventory: new Map(), epochs: null, upgrade: null, desk: null, deskErr: false, epochApi: null, receipts: null, receiptsErr: false, poolVault: null, cg: null };
 
 const u6 = (x) => fromRaw(x ?? 0n, 6);
 const link = (a, text) => (a ? `<a class="addr" href="${accountUrl(a)}" target="_blank" rel="noopener" title="${esc(a)}">${esc(text || short(a, 6))}</a>` : '<span class="meta">—</span>');
@@ -152,6 +153,7 @@ function renderDesk() {
     row('Quotes in the last 24 hours', s.quotes24h != null ? String(s.quotes24h) : '<span class="meta">Not reported</span>'),
     row('Bot uptime, last 24 hours', up == null ? '<span class="meta">Not reported</span>' : `${up.toFixed(1)}%`),
     row('Pricing model', s.model ? esc(s.model) : '<span class="meta">Not reported</span>'),
+    st.cg ? row('CoinGecko price check', `<a class="link" href="/check">${esc(summary(st.cg))}</a>`) : '',
   ].join('');
   const iv = s.iv && typeof s.iv === 'object' ? Object.entries(s.iv) : [];
   const vp = (x) => (x == null || !isFinite(Number(x)) ? '<span class="meta">none</span>' : `${(Number(x) * 100).toFixed(1)}%`);
@@ -382,7 +384,8 @@ async function loadChain() {
 }
 
 async function loadDesk() {
-  const [d, e, r] = await Promise.allSettled([api.desk(), api.epochs(), api.receipts()]);
+  const [d, e, r, cg] = await Promise.allSettled([api.desk(), api.epochs(), api.receipts(), api.coingecko()]);
+  st.cg = cg.status === 'fulfilled' ? cg.value : null;
   st.desk = d.status === 'fulfilled' ? d.value : null;
   st.deskErr = d.status === 'rejected';
   st.epochApi = e.status === 'fulfilled' ? e.value : st.epochApi;

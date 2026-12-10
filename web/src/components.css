@@ -847,3 +847,16 @@ a.addr:hover {
 .link:hover {
   text-decoration-color: var(--accent);
 }
+
+.cg-credit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 32px;
+  font-size: 12px;
+}
+.cg-credit a {
+  color: var(--meta);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -110,8 +110,8 @@ xStocks are Token-2022 tokens with live issuer controls (layout checked on the m
 | Real open | [`Cm1FH1sM...HNVJQ`](https://explorer.solana.com/tx/Cm1FH1sMUWKRNHcjpzrkTPheGsNEMwEYZtdJJNNz1eWZmtNV1hmJJCtiGveSqBJ8Hrt1gVUWxKJCFeo6USHNVJQ?cluster=devnet) |
 | Real settle, 92 s later | [`3b7CmNs7...GuGyy7`](https://explorer.solana.com/tx/3b7CmNs7VSZyrNvdxZLg3MTRNF9r5psoKELP7aJdPr22BqBCVqHR1GCNjW19K7h7pZpJgfjeCbqPZ3JG32SuGyy7?cluster=devnet): funding charged 0.000001 USDC, position closed, margin returned |
 | Program tests | 34, native Rust, [LiteSVM](https://github.com/LiteSVM/litesvm) against mainnet Token-2022 fixtures. They also pass against the bytes of the binary on chain |
-| Server tests | 134 (`cd server && npm test`) |
-| Web tests | 101 (`cd web && npm test`) |
+| Server tests | 161 (`cd server && npm test`) |
+| Web tests | 106 (`cd web && npm test`) |
 
 Every perpetual position is also listed on the [technical page](https://perqon.unitynodes.com/tech), read live from the desk.
 
@@ -124,6 +124,50 @@ Every perpetual position is also listed on the [technical page](https://perqon.u
 2. Press **Get test tokens** in the top bar. The desk mints test USDC and test xStocks to your wallet.
 3. Open **Perp options**, pick a size and margin, and sign the one-time sign-in message (no fee). Then open, watch funding accrue and close.
 
+## How Coingecko API is used
+
+Perqon signs prices that open real positions, and it took them from one source: Jupiter. CoinGecko is the second source that has to agree before a new position opens.
+
+For each of the nine xStocks, the desk:
+
+1. **Finds the coin by mint address.** `/coins/list?include_platform=true` maps the Solana mint the desk prices to a CoinGecko coin id, so no ticker name is trusted.
+2. **Reads the price and its update time.** `/simple/price?include_last_updated_at=true`.
+3. **Reads exchange tickers.** `/coins/{id}/tickers`. The aggregated price is mostly decided by the same Solana pools Jupiter routes through, so on its own it is not an independent check. The desk also takes the median of centralized exchange tickers that are fresh, liquid and tight.
+
+A new position is refused, with the reason shown to the user, when:
+
+| Refusal | When |
+|---|---|
+| No data | CoinGecko has no price for the mint |
+| Stale | The CoinGecko price is older than 300 s |
+| Diverged | The desk price is more than 1.50% from the CoinGecko price |
+| Exchanges not read | Tickers were never read, or the last read is older than 900 s |
+| Exchanges diverged | The desk price is more than 1.50% from the exchange median |
+
+Closing, settling and funding are never blocked. A market with no usable exchange ticker is judged on the aggregated price alone, and the page says so.
+
+Where to see it: the **Price check** page (`/check`) shows both references, the gaps, the venues and the age of every read; `GET /api/coingecko` returns the same as JSON; `cd server && npm run guard` prints it for all nine markets from live data.
+
+Settings are in [`server/.env.example`](server/.env.example):
+
+```
+COINGECKO_PRO_API_KEY=
+COINGECKO_DEMO_API_KEY=
+COINGECKO_GUARD=
+CG_MAX_DIVERGENCE_BPS=150
+CG_MAX_AGE_S=300
+```
+
+With `COINGECKO_GUARD` empty the check is required with a Pro key and off otherwise, because continuous polling does not fit the public or demo limits. `npm run guard` works with any key and without one, only slower.
+
+Data by Coingecko API.
+
+## How Solana is used
+
+- **The trade itself.** A native Solana program holds the margin, the pool and the perpetual book. A signed quote is verified by the Ed25519 precompile and read through the instructions sysvar, in the same transaction that moves the money.
+- **The assets.** xStocks are Token-2022 tokens. The program reads the mint's pause flag and transfer hook before it opens a position.
+- **The join with CoinGecko.** The check is matched by Solana mint address. The comparison runs on the desk before it signs, so a refused quote never reaches the chain. The program itself does not know about CoinGecko.
+
 ## Why Solana
 
 - **One-transaction fills.** The Ed25519 precompile plus instruction introspection lets a signed off-chain quote and the on-chain trade travel in a single transaction of about one kilobyte.
@@ -132,7 +176,9 @@ Every perpetual position is also listed on the [technical page](https://perqon.u
 
 ## What is new in this hackathon, and what is not
 
-This repository's first commit is from 2026-12-03, after the Solana Foundation Perps and Prediction Markets hackathon opened (2026-12-01). Everything here was written during it: the Solana program, the quote introspection, the tranched pool, the perpetual-option book, the keeper, the indexer, the Phoenix and Jupiter integrations, the site and the tests.
+**New for the Coingecko track (from 2026-12-10):** the CoinGecko price check and nothing else. That is `server/src/coingecko.ts`, `server/src/guard.ts`, `server/src/guard-check.ts`, `GET /api/coingecko`, the refusal on option and perpetual opens, the `/check` page and the attribution line. The desk, the program and the site it plugs into already existed and were submitted to the Solana Perps and Prediction Markets hackathon. The on-chain program is unchanged.
+
+**About the base project:** the repository's first commit is from 2026-12-03, after the Solana Foundation Perps and Prediction Markets hackathon opened (2026-12-01). Everything here was written during it: the Solana program, the quote introspection, the tranched pool, the perpetual-option book, the keeper, the indexer, the Phoenix and Jupiter integrations, the site and the tests.
 
 Carried over from Vita, an earlier EVM version of the options desk by the same author (Base Sepolia, not part of this submission):
 - the Black-Scholes pricing module and the US market calendar (`server/src/pricing.ts`, `server/src/calendar.ts`; the pricing file is copied unchanged);
