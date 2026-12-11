@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.dataset.theme='dark'</script>
+<meta name="color-scheme" content="dark">
+<style>html{background:#060509;color-scheme:dark}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demo | Perqon</title>
+<meta name="description" content="Perqon checks its price against CoinGecko before a new position opens: the check, a real devnet trade and a refusal, in 90 seconds.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Perqon">
+<meta property="og:title" content="Demo | Perqon">
+<meta property="og:description" content="Perqon checks its price against CoinGecko before a new position opens: the check, a real devnet trade and a refusal, in 90 seconds.">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#060509">
+<link rel="icon" href="/logo-128.png" type="image/png">
+<link rel="preload" href="/fonts/Switzer-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+</head>
+<body>
+<!-- shell-start:demo -->
+<main id="main" tabindex="-1" data-kind="demo">
+  <header class="vid-hero">
+    <span class="pill pos"><span class="dot"></span>Live on Solana devnet</span>
+    <h1>Perqon, <span class="acc" id="dur">in 1 min 30 s</span></h1>
+    <p>Perqon sells options on tokenized US stocks. Before the desk signs a price for a new position, CoinGecko has to agree with it. The film shows the check, a real open and close on devnet with a test wallet, and a refusal.</p>
+    <div class="vid-chips" aria-label="Stack">
+      <span class="chip">SOLANA DEVNET</span><span class="chip">COINGECKO API</span><span class="chip">NATIVE RUST PROGRAM</span><span class="chip">PINOCCHIO 0.9</span><span class="chip">ED25519 QUOTES, 45 S</span>
+    </div>
+  </header>
+  <div class="vid-grid">
+    <section class="panel-wrap" aria-label="Video">
+      <div class="vid-stage" id="stage"></div>
+      <div class="vid-bar" id="bar"></div>
+    </section>
+    <aside class="vid-chap" aria-labelledby="chapT">
+      <div class="vid-chap-head"><span id="chapT">Chapters</span><span id="chapMeta"></span></div>
+      <ol id="chapters"></ol>
+    </aside>
+  </div>
+  <div class="banner" role="note"><span>Recorded on this devnet site on 11 December 2026. The trade is real, signed by a scripted test wallet: <a class="link" href="https://solscan.io/tx/2qNFCAVUw3BshV6scAw23dtAPecokQvK5egkJXHzn4q9TQvXTnvg5sKHJGtGTCCd5qvQBJ1hy1di2Ay9UrzmgYsd?cluster=devnet" target="_blank" rel="noopener noreferrer">open</a> and <a class="link" href="https://solscan.io/tx/4aFzezSqqUDEby5YW2PZQMnq1Sb5HvkvrRSNJTp56suEyfe2WuGMVHZ2rj8x8EU2fodHJxbLwffTy6aByn7KR62t?cluster=devnet" target="_blank" rel="noopener noreferrer">close</a>. The refusal comes from a second copy of the desk with the minimum pool depth set far above any market. The flickering price in the first seconds is an effect.</span></div>
+  <div class="vid-doors">
+    <a class="vid-door" href="/check"><b>The price check</b><span>Every market next to CoinGecko, the exchange median, volatility and pool depth, live. No wallet needed.</span><em>Open /check</em></a>
+    <a class="vid-door" href="/perpetual"><b>The order form</b><span>What the check found sits under the numbers, before anything is signed. Trading needs a Solana devnet wallet.</span><em>Open /perpetual</em></a>
+    <a class="vid-door" href="https://github.com/UnityNodes/perqon-lt#how-coingecko-api-is-used" target="_blank" rel="noopener noreferrer"><b>How Coingecko API is used</b><span>The endpoints, each reason for a refusal and what was built from 1 December.</span><em>Open the README</em></a>
+  </div>
+</main>
+<!-- shell-end:demo -->
+<script type="module" src="/src/pages/demo.js"></script>
+</body>
+</html>

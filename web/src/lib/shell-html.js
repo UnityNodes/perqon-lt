@@ -9,7 +9,7 @@ export const NAV = [
   { group: 'Trade', items: [['perpetual', 'Perp options'], ['options', 'Options']] },
   { group: 'Earn', items: [['earn', 'Covered calls and puts'], ['pool', 'Pool']] },
   { group: 'You', items: [['portfolio', 'Portfolio'], ['leaderboard', 'Leaderboard'], ['invite', 'Invite']] },
-  { group: 'Desk', items: [['desk', 'Transparency'], ['check', 'Price check'], ['docs', 'Docs']] },
+  { group: 'Desk', items: [['desk', 'Transparency'], ['check', 'Price check'], ['demo', 'Demo'], ['docs', 'Docs']] },
 ];
 
 // 24px line icons, drawn for Vita
@@ -18,6 +18,7 @@ const ICON = {
   pool: '<path d="M12 3c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-6 6-10z"/>',
   desk: '<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
   check: '<path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/>',
+  demo: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',
   docs: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h7"/>',
   faucet: '<circle cx="12" cy="12" r="8"/><path d="M12 8v6"/><path d="M9.5 11.5L12 14l2.5-2.5"/>',
 };
@@ -36,6 +37,7 @@ const LINKS = [['portfolio', 'Portfolio'], ['leaderboard', 'Leaderboard'], ['inv
 const MORE = { id: 'more', label: 'More', items: [
   ['desk', 'Transparency', 'Program, keys and limits'],
   ['check', 'Price check', 'The desk price against CoinGecko'],
+  ['demo', 'Demo', 'The CoinGecko check in 90 seconds'],
   ['docs', 'Docs', 'Reference and risks'],
   ['pitch', 'Pitch video', 'A 28-second film'],
   ['tech', 'Under the hood', 'Quotes, funding and the evidence'],

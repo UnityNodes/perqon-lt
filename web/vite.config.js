@@ -6,7 +6,7 @@ import { brandOf, filmsOf, networkOf, rebrand } from './src/lib/env.js';
 const root = import.meta.dirname;
 
 // every page of the site; /earn, /options ... are served from earn.html, options.html ...
-const PAGES = ['index', 'earn', 'options', 'perpetual', 'pool', 'portfolio', 'desk', 'docs', 'perps', 'leaderboard', 'invite', 'pitch', 'tech', 'check'];
+const PAGES = ['index', 'earn', 'options', 'perpetual', 'pool', 'portfolio', 'desk', 'docs', 'perps', 'leaderboard', 'invite', 'pitch', 'tech', 'check', 'demo'];
 
 /** Injects the app shell markup where a page has <!-- shell-start:page --> / <!-- shell-end:page -->.
  *  `network` ('mainnet' | 'devnet') decides the devnet label and which menu entries exist. */

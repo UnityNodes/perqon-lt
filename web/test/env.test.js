@@ -139,3 +139,17 @@ test('the films can be left out of every menu, and are in by default', () => {
   assert.doesNotMatch(menus({ films: false }), /href="\/(pitch|tech)"/);
   assert.match(menus({ films: false }), /href="\/docs"/);
 });
+
+test('the demo page is in both menus, also where the other films are left out, and its chapters fit the film', async () => {
+  const menus = (opts) => shellStart('earn', opts) + shellEnd('earn', opts);
+  assert.equal(menus({ films: false }).match(/href="\/demo"/g).length, 2);
+  const { readFile, stat } = await import('node:fs/promises');
+  const root = new URL('../public', import.meta.url);
+  const { demo } = JSON.parse(await readFile(`${root.pathname}/demo/video.json`, 'utf8'));
+  assert.ok(demo.duration <= 180);
+  assert.ok((await stat(`${root.pathname}${demo.src}`)).size > 0);
+  assert.ok((await stat(`${root.pathname}${demo.poster}`)).size > 0);
+  const t = demo.chapters.map((c) => c.t);
+  assert.equal(t[0], 0);
+  assert.ok(t.every((x, i) => x < demo.duration && (i === 0 || x > t[i - 1])));
+});
