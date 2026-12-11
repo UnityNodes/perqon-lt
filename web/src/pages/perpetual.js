@@ -423,7 +423,7 @@ function done(html) {
   const el = $('#done');
   if (!el) return;
   el.hidden = false;
-  el.innerHTML = html;
+  el.innerHTML = `<p>${html}</p>`;
 }
 
 /* ----------------------------------------------------------------- wiring */
