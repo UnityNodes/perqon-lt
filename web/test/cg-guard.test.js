@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { marketCards, summary, errorNote, ticketLine, shortReason, isRefusal } from '../src/lib/cg-guard.js';
+import { marketCards, summary, errorNote, ticketLine, lineHtml, shortReason, isRefusal } from '../src/lib/cg-guard.js';
 
 const NOW = 1_796_900_000;
 
@@ -98,4 +98,13 @@ test('only a reason from the CoinGecko check counts as its refusal', () => {
   assert.equal(isRefusal('CoinGecko check: no data. New positions are off.'), true);
   assert.equal(isRefusal('The price feed is late.'), false);
   assert.equal(isRefusal(undefined), false);
+});
+
+const CREDIT = '<a class="cg-credit-line" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">Data by Coingecko API</a>';
+
+test('the check line in an order form credits CoinGecko next to the numbers, passed or refused', () => {
+  const esc = (s) => s.replaceAll('<', '&lt;');
+  assert.equal(lineHtml({ ok: true, text: 'price gap 0.02%' }, esc), `<a href="/check">CoinGecko check passed</a>: price gap 0.02%.${CREDIT}`);
+  assert.equal(lineHtml({ ok: false, text: 'CoinGecko check: <b> pools too thin.' }, esc), `CoinGecko check: &lt;b> pools too thin. <a href="/check">Details</a>${CREDIT}`);
+  assert.equal(lineHtml(null, esc), '');
 });

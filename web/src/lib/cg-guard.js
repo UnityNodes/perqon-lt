@@ -55,3 +55,13 @@ export function ticketLine(snap, symbol) {
 export const isRefusal = (reason) => !!reason?.startsWith('CoinGecko check:');
 
 export const shortReason = (reason, short) => (isRefusal(reason) ? short : reason);
+
+const CREDIT = '<a class="cg-credit-line" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">Data by Coingecko API</a>';
+
+export function lineHtml(line, esc) {
+  if (!line) return '';
+  const body = line.ok
+    ? `<a href="/check">CoinGecko check passed</a>: ${esc(line.text)}.`
+    : `${esc(line.text)} <a href="/check">Details</a>`;
+  return body + CREDIT;
+}

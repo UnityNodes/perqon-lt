@@ -1,6 +1,6 @@
 import { api } from './api.js';
 import { esc } from './format.js';
-import { ticketLine } from './cg-guard.js';
+import { ticketLine, lineHtml } from './cg-guard.js';
 
 const shown = new Set();
 let snap = null;
@@ -38,9 +38,7 @@ class CgLine extends HTMLElement {
     const line = ticketLine(snap, this.getAttribute('symbol'));
     this.hidden = !line;
     this.classList.toggle('refused', !!line && !line.ok);
-    const html = !line ? '' : line.ok
-      ? `<a href="/check">CoinGecko check passed</a>: ${esc(line.text)}.`
-      : `${esc(line.text)} <a href="/check">Details</a>`;
+    const html = lineHtml(line, esc);
     if (this.innerHTML !== html) this.innerHTML = html;
   }
 }

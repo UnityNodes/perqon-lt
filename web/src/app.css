@@ -1320,6 +1320,12 @@ cg-line a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+cg-line .cg-credit-line {
+  display: block;
+  width: fit-content;
+  margin-top: 2px;
+  color: var(--meta);
+}
 cg-line.refused {
   color: var(--warn);
 }

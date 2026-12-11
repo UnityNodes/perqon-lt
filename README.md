@@ -183,7 +183,7 @@ CG_MIN_POOL_LIQUIDITY_USD=100000
 
 With `COINGECKO_GUARD` empty the check is required with a Pro key and off otherwise, because continuous polling does not fit the public or demo limits. `npm run guard` works with any key and without one, only slower.
 
-Data by Coingecko API.
+[Data by Coingecko API](https://www.coingecko.com/en/api).
 
 ## How Solana is used
 
