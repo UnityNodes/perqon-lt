@@ -11,7 +11,7 @@ Post USDC margin, pay funding by the day, lose at most the margin. There is no p
 <a href="https://perqon-lt.unitynodes.com/check">See it live</a> · <a href="https://perqon-lt.unitynodes.com/demo">90-second demo</a> · <a href="#how-coingecko-api-is-used">How Coingecko API is used</a> · <a href="#how-solana-is-used">How Solana is used</a></p>
 
 <p align="center">
-  <a href="https://perqon.unitynodes.com">Live demo</a> ·
+  <a href="https://perqon.unitynodes.com">Base desk (no Coingecko check)</a> ·
   <a href="https://perqon.unitynodes.com/pitch">Pitch film</a> ·
   <a href="https://perqon.unitynodes.com/tech">Technical film and evidence</a> ·
   <a href="https://perqon.unitynodes.com/docs">Docs</a> ·
@@ -116,7 +116,7 @@ xStocks are Token-2022 tokens with live issuer controls (layout checked on the m
 | Real settle, 92 s later | [`3b7CmNs7...GuGyy7`](https://explorer.solana.com/tx/3b7CmNs7VSZyrNvdxZLg3MTRNF9r5psoKELP7aJdPr22BqBCVqHR1GCNjW19K7h7pZpJgfjeCbqPZ3JG32SuGyy7?cluster=devnet): funding charged 0.000001 USDC, position closed, margin returned |
 | Program tests | 34, native Rust, [LiteSVM](https://github.com/LiteSVM/litesvm) against mainnet Token-2022 fixtures. They also pass against the bytes of the binary on chain |
 | Server tests | 178 (`cd server && npm test`) |
-| Web tests | 117 (`cd web && npm test`) |
+| Web tests | 121 (`cd web && npm test`) |
 
 Every perpetual position is also listed on the [technical page](https://perqon.unitynodes.com/tech), read live from the desk.
 
@@ -163,11 +163,11 @@ Closing, settling and funding are never blocked. A market with no usable exchang
 
 <img src="docs/img/check-mobile-ticket.png" width="320" alt="The check result inside the order form, on a phone">
 
-Both screenshots are live data from 10 December 2026, read with a Pro key. A refused market shows its reason in the same two places, and the signing request returns it.
+Both screenshots are live data from 10 December 2026, read with an Analyst-plan key. A refused market shows its reason in the same two places, and the signing request returns it.
 
 Where to see it: each order form (perp option, options, earn) says whether the check passed and with what numbers, before anything is signed. The **Price check** page (`/check`) shows both references, the gaps, the venues, the volatility, the pool depth and the age of every read; `GET /api/coingecko` returns the same as JSON; `cd server && npm run guard` prints it for all nine markets from live data.
 
-A separate instance of this branch runs at [perqon-lt.unitynodes.com](https://perqon-lt.unitynodes.com/check), apart from the main desk. The check is on there, with a Pro-plan key held only on the server, for the five markets that desk lists.
+A separate instance of this branch runs at [perqon-lt.unitynodes.com](https://perqon-lt.unitynodes.com/check), apart from the main desk. The check is on there, with an Analyst-plan key held only on the server, for the five markets that desk lists.
 
 Settings are in [`server/.env.example`](server/.env.example):
 
