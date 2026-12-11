@@ -122,12 +122,14 @@ Every perpetual position is also listed on the [technical page](https://perqon.u
 
 ## Try it
 
-**Without a wallet:** open the [live site](https://perqon.unitynodes.com), the [desk page](https://perqon.unitynodes.com/desk) (program accounts, which key can do what, limits, keeper log, every finished position), the [docs](https://perqon.unitynodes.com/docs) and the [technical page](https://perqon.unitynodes.com/tech).
+The instance with the Coingecko check is [perqon-lt.unitynodes.com](https://perqon-lt.unitynodes.com). The main site, [perqon.unitynodes.com](https://perqon.unitynodes.com), is the base desk without it.
+
+**Without a wallet:** open the [price check page](https://perqon-lt.unitynodes.com/check), the [site](https://perqon-lt.unitynodes.com), the [desk page](https://perqon-lt.unitynodes.com/desk) (program accounts, which key can do what, limits, every finished position) and the [docs](https://perqon-lt.unitynodes.com/docs).
 
 **With a wallet:**
 1. Switch a Solana wallet that supports the Wallet Standard (for example Solflare) to devnet and get a little devnet SOL for fees at [faucet.solana.com](https://faucet.solana.com).
 2. Press **Get test tokens** in the top bar. The desk mints test USDC and test xStocks to your wallet.
-3. Open **Perp options**, pick a size and margin, and sign the one-time sign-in message (no fee). Then open, watch funding accrue and close.
+3. Open **Perp options** on [perqon-lt.unitynodes.com](https://perqon-lt.unitynodes.com/perpetual). The order form shows what the Coingecko check found. Pick a margin and leverage, and sign the one-time sign-in message (no fee). Then open, watch funding accrue and close.
 
 ## How Coingecko API is used
 
