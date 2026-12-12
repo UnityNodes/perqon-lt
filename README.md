@@ -181,7 +181,7 @@ CG_MAX_VOL_GAP_PCT=25
 CG_MIN_POOL_LIQUIDITY_USD=100000
 ```
 
-With `COINGECKO_GUARD` empty the check is required with a Pro key and off otherwise, because continuous polling does not fit the public or demo limits. `npm run guard` works with any key and without one, only slower.
+With `COINGECKO_GUARD` empty the check is required with a Pro key and off otherwise, because continuous polling does not fit the public or demo limits. `npm run guard` needs a key to give a usable answer (run here with an Analyst-plan key). Without one the pool endpoint answers 401 and the other reads are throttled, so every market is refused.
 
 [Data by Coingecko API](https://www.coingecko.com/en/api).
 
@@ -234,7 +234,7 @@ Much of this code was written with Claude Code (Anthropic) under the authors' di
 
 ### Run
 
-- **CoinGecko check only:** `cd server && npm install && COINGECKO_PRO_API_KEY=<your key> npm run guard`. It reads live prices, tickers and 30-day history for the nine xStocks and prints each verdict. No wallet and no Solana key is needed, and it also runs without a CoinGecko key, only slower.
+- **CoinGecko check only:** `cd server && npm install && COINGECKO_PRO_API_KEY=<your key> npm run guard`. It reads live prices, tickers and 30-day history for the nine xStocks and prints each verdict. No wallet and no Solana key is needed. A CoinGecko key is: without one the pool endpoint answers 401 and every market is refused.
 - **Site:** `cd web && npm install && npm run build` (`npm run dev` for development). Network and RPC are set with `VITE_` variables, see [`web/README.md`](web/README.md).
 - **Desk server:** `cd server && npm install && npm start`, configured through `server/.env` (copy `server/.env.example`). Needs Node 22.13 or newer.
 - **Program:** build with `cargo build-sbf --arch v3` (devnet refuses older SBPF versions). Tests need the mainnet fixtures from `scripts/fixtures.sh`, then `VITA_FIXTURES=<fixtures dir> VITA_SO=<path to the built .so> cargo test --test vita`. The scripts in `scripts/` use the author's WSL layout and are a reference for the exact steps.
