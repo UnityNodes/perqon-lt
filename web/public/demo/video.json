@@ -1,16 +1,16 @@
 {
   "demo": {
-    "src": "/demo/coingecko.mp4",
+    "src": "/demo/coingecko-v2.mp4",
     "poster": "/demo/coingecko-poster.jpg",
     "external": null,
-    "duration": 90,
+    "duration": 87,
     "chapters": [
       {"t": 0, "title": "Why one price is not enough", "note": "The desk signs a price, and that price opens a real position."},
       {"t": 13, "title": "The check", "note": "Mint address, CoinGecko price, exchange median, volatility and pool depth."},
       {"t": 35, "title": "A real trade on devnet", "note": "The order form shows the result, then one transaction opens the position."},
-      {"t": 56, "title": "A refusal", "note": "The pool check fails and the button turns off."},
+      {"t": 55, "title": "A refusal", "note": "The pool check fails and the button turns off."},
       {"t": 66, "title": "Closing still works", "note": "A price dispute never traps a position."},
-      {"t": 79, "title": "What is new", "note": "The check was built for this hackathon. The desk and program existed before."}
+      {"t": 76, "title": "What is new", "note": "The check was built for this hackathon. The desk and program existed before."}
     ]
   },
   "pitch": {
